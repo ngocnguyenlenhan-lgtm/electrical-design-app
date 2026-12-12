@@ -3,480 +3,512 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Tính toán tủ điện hạ thế</title>
-<meta name="claude:search" content="Công cụ tính toán thiết kế tủ điện hạ thế 0,4 kV: nhập danh sách phụ tải, tính dòng điện, chọn CB (MCB, MCCB, ACB) và tiết diện cáp, kiểm tra sụt áp, ngắn mạch và sóng hài. Kết quả hiện ngay trên sơ đồ nguyên lý một sợi, bảng và biểu đồ mô phỏng dạng sóng. Giống một bảng tính thiết kế điện kiểu Ecodial thu gọn, theo quy ước IEC.">
+<title>Bảng tính phụ tải tủ điện</title>
+<meta name="claude:search" content="Bảng tính phụ tải điện hạ thế theo mẫu load schedule: nhập danh sách tủ và tải theo From/To nhiều cấp, tự chọn CB và cáp theo bảng tra, tính Isc và sụt áp cộng dồn, kiểm tra cáp (Iz, sụt áp, ổn định nhiệt, dây PE). Có sơ đồ nguyên lý một sợi từng tủ, sóng hài tham khảo, nhập và xuất file Excel. Giống một file Excel load schedule chuyển thành ứng dụng web.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#fff,#101418);--ink:light-dark(#101418,#eef1f4);--sl:light-dark(#526070,#9aa7b4);--ln:light-dark(#dfe4ea,#2a323b);--soft:light-dark(#f4f6f8,#171d23);--y:#ffd84a;--yi:#101418;--err:light-dark(#c0261b,#ff7a6b);--warn:light-dark(#9a6200,#f2c14e);--ok:light-dark(#1d6b3a,#6fd39a);--acc:light-dark(#1f4fd1,#8fb0ff)}
+:root{color-scheme:light dark;--bg:light-dark(#fff,#101418);--ink:light-dark(#101418,#eef1f4);--sl:light-dark(#526070,#9aa7b4);--ln:light-dark(#dfe4ea,#2a323b);--soft:light-dark(#f4f6f8,#171d23);--y:#ffd84a;--yi:#101418;--in:light-dark(#fff8d6,#2b2710);--inT:light-dark(#0b3fb3,#9cc0ff);--ov:light-dark(#ffe28a,#5a4a10);--err:light-dark(#c0261b,#ff7a6b);--warn:light-dark(#9a6200,#f2c14e);--ok:light-dark(#1d6b3a,#6fd39a);--acc:light-dark(#1f4fd1,#8fb0ff);--pn:light-dark(#e9eef5,#1d252e)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Manrope,system-ui,sans-serif;overflow-x:clip}
-pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}
-.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
-header{padding:28px 0 8px}
-h1{font-size:clamp(30px,5vw,44px);line-height:1.05;margin:0 0 8px;font-weight:800;letter-spacing:-.02em}
-h2{font-size:22px;margin:28px 0 10px;line-height:1.2}
+.scroll{overflow-x:auto}
+.wrap{max-width:1400px;margin:0 auto;padding:0 20px}
+header{padding:26px 0 6px}
+h1{font-size:clamp(28px,4.5vw,42px);line-height:1.05;margin:0 0 6px;font-weight:800;letter-spacing:-.02em}
+h2{font-size:21px;margin:26px 0 10px;line-height:1.2}
 h3{font-size:17px;margin:18px 0 8px}
-.lead{color:var(--sl);margin:0;max-width:70ch}
-.kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px;margin:22px 0 0;background:var(--ln);border:1px solid var(--ln)}
-@media(min-width:620px){.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}#hKpis{grid-template-columns:repeat(4,minmax(0,1fr))}}@media(min-width:1080px){#kpis{grid-template-columns:repeat(6,minmax(0,1fr))}#hKpis{grid-template-columns:repeat(4,minmax(0,1fr))}}
-.kpi{background:var(--bg);padding:14px 16px}
-.kpi b{display:block;font-size:28px;line-height:1.1;font-weight:800}
+.lead{color:var(--sl);margin:0;max-width:80ch}
+.kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;margin:18px 0 0;background:var(--ln);border:1px solid var(--ln)}
+@media(min-width:620px){.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}#hKpis{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(min-width:1080px){#kpis{grid-template-columns:repeat(6,minmax(0,1fr))}}
+.kpi{background:var(--bg);padding:12px 16px}
+.kpi b{display:block;font-size:26px;line-height:1.15;font-weight:800}
 .kpi span{font-size:13px;color:var(--sl)}
 .kpi.hi{background:var(--y);color:var(--yi)}.kpi.hi span{color:#3b3410}
-.diagram{margin:18px 0 0;border:1px solid var(--ln);background:var(--soft)}
-.diagram svg{display:block}
-.diagram text{fill:var(--ink);font:12px Manrope,sans-serif;paint-order:stroke;stroke:var(--soft);stroke-width:5px;stroke-linejoin:round}
-.diagram .s{fill:var(--sl)}
-.diagram .w{stroke:var(--ink);fill:none;stroke-width:1.6}
-.diagram .bus{stroke:var(--ink);stroke-width:5}
-.diagram .bad{fill:var(--err)}
-.warns{list-style:none;padding:0;margin:14px 0 0;display:grid;gap:6px}
-.warns li{padding:8px 12px;border-left:4px solid var(--warn);background:var(--soft);font-size:15px}
+.kpi.bad b{color:var(--err)}
+.warns{list-style:none;padding:0;margin:12px 0 0;display:grid;gap:5px}
+.warns li{padding:7px 12px;border-left:4px solid var(--warn);background:var(--soft);font-size:14px}
 .warns li.err{border-color:var(--err)}.warns li.ok{border-color:var(--ok)}
-nav.tabs{display:flex;gap:4px;overflow-x:auto;margin:26px 0 0;border-bottom:2px solid var(--ink);position:sticky;top:0;background:var(--bg);z-index:5}
-nav.tabs button{flex:none;font:600 15px Manrope,sans-serif;padding:12px 16px;min-height:44px;border:0;background:none;color:var(--sl);cursor:pointer;border-radius:6px 6px 0 0}
+.more{font:600 14px Manrope,sans-serif;background:none;border:0;color:var(--acc);cursor:pointer;padding:6px 0;min-height:36px}
+nav.tabs{display:flex;gap:4px;overflow-x:auto;margin:22px 0 0;border-bottom:2px solid var(--ink);position:sticky;top:0;background:var(--bg);z-index:5}
+nav.tabs button{flex:none;font:600 15px Manrope,sans-serif;padding:11px 14px;min-height:44px;border:0;background:none;color:var(--sl);cursor:pointer;border-radius:6px 6px 0 0}
 nav.tabs button[aria-selected=true]{background:var(--ink);color:var(--bg)}
 section.pane{display:none;padding:6px 0 40px}section.pane.on{display:block}
-table{border-collapse:collapse;width:100%;font-size:14px}
-th,td{padding:7px 8px;border-bottom:1px solid var(--ln);text-align:left;vertical-align:middle;white-space:nowrap}
-th{font-size:13px;color:var(--sl);font-weight:600}
+table{border-collapse:collapse;font-size:13px}
+th,td{padding:4px 6px;border-bottom:1px solid var(--ln);text-align:left;vertical-align:middle;white-space:nowrap}
+th{font-size:12px;color:var(--sl);font-weight:600;background:var(--bg)}
 td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
-.edit td{padding:4px}
-input,select,textarea{font:16px Manrope,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--ln);border-radius:6px;padding:8px;min-height:40px;width:100%}
+tr.pn td{background:var(--pn);font-weight:700}
+tr.src td{background:var(--soft)}
+input,select,textarea{font:14px Manrope,sans-serif;color:var(--inT);background:var(--in);border:1px solid var(--ln);border-radius:4px;padding:5px 6px;min-height:34px;width:100%}
 input[type=number]{text-align:right}
+input.auto{background:transparent;color:var(--ink);border-color:transparent}
+input.auto:hover,input.auto:focus{border-color:var(--ln)}
+input.man{background:var(--ov);color:var(--inT);font-weight:700}
+input:disabled{background:transparent;color:var(--ink);border-color:transparent}
 input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
-.edit .nm{min-width:180px}.edit .ty{min-width:170px}.edit .sm{width:78px}.edit .xs{width:64px}
-button.b{font:600 15px Manrope,sans-serif;min-height:44px;padding:10px 16px;border-radius:8px;border:1px solid var(--ink);background:var(--bg);color:var(--ink);cursor:pointer}
+.w2{width:58px}.w3{width:72px}.w4{width:92px}.w6{width:120px}.w8{width:160px}.w10{width:200px}
+button.b{font:600 15px Manrope,sans-serif;min-height:44px;padding:9px 15px;border-radius:8px;border:1px solid var(--ink);background:var(--bg);color:var(--ink);cursor:pointer}
 button.b.p{background:var(--ink);color:var(--bg)}
-button.x{border:0;background:none;color:var(--sl);font-size:20px;width:40px;height:40px;cursor:pointer;border-radius:6px}
-button.x:hover{color:var(--err)}
+button.i{border:0;background:none;color:var(--sl);font-size:16px;width:30px;height:32px;cursor:pointer;border-radius:5px;padding:0}
+button.i:hover{color:var(--ink);background:var(--soft)}button.i.del:hover{color:var(--err)}
 .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:12px 0}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px 18px}
-.grid label{display:grid;gap:4px;font-size:14px;color:var(--sl)}
-.grid label small{font-size:13px}
-.tag{font-size:13px;font-weight:700;padding:2px 8px;border-radius:20px;display:inline-block}
-.tag.ok{color:var(--ok);border:1px solid currentColor}.tag.bad{color:var(--err);border:1px solid currentColor}
-.bars{display:grid;gap:8px;margin:8px 0 18px}
-.bar{display:grid;grid-template-columns:minmax(110px,190px) 1fr;gap:10px;align-items:center;font-size:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px 18px}
+.grid label{display:grid;gap:3px;font-size:14px;color:var(--sl)}
+.grid label small{font-size:12px}
+.grid .calc{font-size:15px;color:var(--ink);font-weight:700;padding:5px 0}
+fieldset{border:0;border-top:1px solid var(--ln);margin:18px 0 0;padding:12px 0 0}
+legend{font-weight:800;font-size:16px;padding-right:10px}
+.ok{color:var(--ok);font-weight:700}.ng{color:var(--err);font-weight:700}.nt{color:var(--warn);font-weight:700}
+.note{font-size:13px;color:var(--sl);max-width:90ch}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:13px;color:var(--sl);margin:6px 0}
+.legend i{display:inline-block;width:14px;height:14px;margin-right:5px;vertical-align:-2px;border:1px solid var(--ln)}
+.diagram{border:1px solid var(--ln);background:var(--soft);margin-top:10px}
+.diagram svg{display:block}
+.diagram text{fill:var(--ink);font:12px Manrope,sans-serif;paint-order:stroke;stroke:var(--soft);stroke-width:5px;stroke-linejoin:round}
+.diagram .s{fill:var(--sl)}.diagram .bad{fill:var(--err)}.diagram .lnk{fill:var(--acc);cursor:pointer;text-decoration:underline}
+.diagram .w{stroke:var(--ink);fill:none;stroke-width:1.6}.diagram .bus{stroke:var(--ink);stroke-width:5}
+.bars{display:grid;gap:7px;margin:8px 0 18px}
+.bar{display:grid;grid-template-columns:minmax(100px,170px) 1fr;gap:10px;align-items:center;font-size:14px}
 .track{position:relative;height:22px;background:var(--soft)}
-.fill{position:absolute;inset:0 auto 0 0;background:var(--ink)}
-.fill.b2{background:var(--acc);opacity:.55}.fill.b3{background:var(--sl);opacity:.35}
-.fill.bad{background:var(--err)}
+.fill{position:absolute;inset:0 auto 0 0;background:var(--acc);opacity:.6}
 .lim{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--err)}
 .val{position:absolute;right:4px;top:2px;font-size:12px;font-weight:700;line-height:18px;background:var(--bg);padding:0 5px;border-radius:3px}
-.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:13px;color:var(--sl)}
-.legend i{display:inline-block;width:12px;height:12px;margin-right:5px;vertical-align:-1px}
 .two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:24px}
-.wave{width:100%;height:240px;display:block;background:var(--soft)}
+.wave{width:100%;height:220px;display:block;background:var(--soft)}
 .wave text{fill:var(--sl);font:12px Manrope,sans-serif}
-.note{font-size:13px;color:var(--sl);max-width:80ch}
-textarea{min-height:140px;font:13px ui-monospace,monospace}
-.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:8px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none}
+textarea{min-height:120px;font:13px ui-monospace,monospace}
+.drop{border:2px dashed var(--ln);padding:22px;text-align:center;border-radius:10px;background:var(--soft)}
+.drop.over{border-color:var(--acc)}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:8px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw}
 .toast.on{opacity:1}
 @media(prefers-reduced-motion:reduce){.toast{transition:none}}
 footer{border-top:1px solid var(--ln);padding:18px 0 40px;color:var(--sl);font-size:13px}
+.tbl td input{min-height:30px;width:64px;padding:3px 4px;font-size:13px}
 </style>
 </head>
 <body>
 <div class="wrap">
 <header>
-  <h1>Tính toán tủ điện hạ thế 0,4 kV</h1>
-  <p class="lead">Nhập phụ tải, chương trình tự tính dòng điện, chọn CB và cáp, kiểm tra sụt áp, ngắn mạch và sóng hài theo IEC 60364, IEC 60909, IEC 61439. Mọi thay đổi được tính lại ngay.</p>
+  <h1 id="title">Bảng tính phụ tải</h1>
+  <p class="lead" id="sub"></p>
   <div class="kpis" id="kpis"></div>
-  <div class="diagram scroll" id="sld" aria-label="Sơ đồ nguyên lý một sợi"></div>
   <ul class="warns" id="warns"></ul>
 </header>
 
 <nav class="tabs" role="tablist" id="tabs">
-  <button role="tab" data-t="tai" aria-selected="true">1. Phụ tải</button>
-  <button role="tab" data-t="nguon">2. Nguồn &amp; cài đặt</button>
-  <button role="tab" data-t="ketqua">3. CB, cáp, sụt áp</button>
-  <button role="tab" data-t="nganmach">4. Ngắn mạch</button>
-  <button role="tab" data-t="songhai">5. Sóng hài</button>
-  <button role="tab" data-t="xuat">6. Lưu / xuất dữ liệu</button>
+  <button role="tab" data-t="tai" aria-selected="true">1. Danh sách tải</button>
+  <button role="tab" data-t="ts">2. Thông số dự án</button>
+  <button role="tab" data-t="cc">3. Cable Check</button>
+  <button role="tab" data-t="sld">4. Sơ đồ nguyên lý</button>
+  <button role="tab" data-t="sh">5. Sóng hài</button>
+  <button role="tab" data-t="bt">6. Bảng tra</button>
+  <button role="tab" data-t="io">7. Nhập / xuất Excel</button>
 </nav>
 
 <section class="pane on" id="p-tai">
   <div class="row">
-    <button class="b p" id="addLoad">+ Thêm phụ tải</button>
+    <button class="b p" id="addPanel">+ Thêm tủ</button>
     <button class="b" id="undo">Hoàn tác</button>
-    <span class="note">P là công suất định mức một thiết bị (động cơ: công suất trên trục). Ku: hệ số sử dụng. Đổi “Loại” sẽ điền sẵn cosφ, η, Ku điển hình.</span>
+    <span class="legend"><span><i style="background:var(--in)"></i>Ô nhập</span><span><i style="background:var(--ov)"></i>Chọn tay (ghi đè bảng tra)</span><span><i style="background:var(--pn)"></i>Dòng tủ</span></span>
   </div>
-  <div class="scroll"><table class="edit"><thead><tr>
-    <th>Tên phụ tải</th><th>Loại</th><th>Số pha</th><th>Nối pha</th><th class="n">P (kW)</th><th class="n">SL</th><th class="n">Ku</th><th class="n">cosφ</th><th class="n">η</th><th class="n">Dài cáp (m)</th><th>Cách điện</th><th>Lắp đặt</th><th></th>
-  </tr></thead><tbody id="loadRows"></tbody></table></div>
-  <p class="note">Dữ liệu mẫu: tòa nhà văn phòng nhỏ có trạm biến áp riêng. Lắp đặt C: cáp ốp tường / đi trực tiếp; E: cáp nhiều lõi trên máng, thang cáp.</p>
+  <div class="scroll"><table id="tt"></table></div>
+  <p class="note">Giống sheet Trans - Calculation. Dòng tủ là dòng có From mà không có To. Tuyến có To trùng tên một tủ thì P tự lấy bằng Ptt của tủ đó. Cột CB, S, n tự tra bảng; gõ số vào là chọn tay (ô chuyển màu vàng đậm), xóa trắng để trở lại tự động. Isc và ΔU cộng dồn từ MBA tới cuối tuyến.</p>
 </section>
 
-<section class="pane" id="p-nguon">
-  <h2>Nguồn cấp</h2>
-  <div class="grid" id="srcForm"></div>
-  <h2>Điều kiện lắp đặt và cách chọn</h2>
-  <div class="grid" id="setForm"></div>
-  <p class="note">Hệ số đồng thời Ks để 0 thì chương trình tự lấy theo IEC 61439-1 (2–3 mạch: 0,9; 4–5: 0,8; 6–9: 0,7; từ 10 mạch: 0,6). Hệ số dự phòng CB = 1 nghĩa là chọn In ≥ Ib đúng theo IEC 60364; đặt 1,25 nếu muốn dư 25%.</p>
+<section class="pane" id="p-ts">
+  <div id="paramForm"></div>
 </section>
 
-<section class="pane" id="p-ketqua">
-  <h2>Bảng chọn thiết bị</h2>
-  <div class="scroll"><table id="resTable"></table></div>
-  <div class="two">
-    <div>
-      <h3>Dòng làm việc, CB và khả năng tải của cáp</h3>
-      <div class="legend"><span><i style="background:var(--ink)"></i>Ib làm việc</span><span><i style="background:var(--acc);opacity:.55"></i>In của CB</span><span><i style="background:var(--sl);opacity:.35"></i>Iz cáp (đã hiệu chỉnh)</span></div>
-      <div class="bars" id="curBars"></div>
-    </div>
-    <div>
-      <h3>Sụt áp tổng tới cuối đường dây</h3>
-      <div class="legend"><span><i style="background:var(--ink)"></i>ΔU (%) gồm cả cáp tổng</span><span><i style="background:var(--err)"></i>Giới hạn</span></div>
-      <div class="bars" id="vdBars"></div>
-      <h3>Cân bằng pha tại tủ tổng</h3>
-      <div class="bars" id="phBars"></div>
-    </div>
-  </div>
-  <p class="note">Iz lấy theo bảng IEC 60364-5-52 cho cáp đồng, đã nhân hệ số nhiệt độ và hệ số nhóm. Sụt áp theo IEC 60364-5-52 phụ lục G (ρ = 0,0225 Ω·mm²/m, x = 0,08 mΩ/m). Giới hạn mặc định: chiếu sáng 3%, tải khác 5%. Nếu cáp không đạt sụt áp, chương trình tự tăng tiết diện.</p>
+<section class="pane" id="p-cc">
+  <div class="row"><b id="ccSum"></b><label style="display:flex;gap:6px;align-items:center;font-size:14px"><input type="checkbox" id="onlyNg" style="width:20px;min-height:20px"> Chỉ hiện tuyến NG</label></div>
+  <div class="scroll"><table id="ccT"></table></div>
+  <p class="note">Giống sheet Cable Check. ① Ib ≤ In ≤ Iz = Iz0·k1·k2·n. ② ΔU cộng dồn ≤ giới hạn (chiếu sáng / tải khác). ③ S·n ≥ √(I²t)/k, nếu không nhập I²t thì I²t = Isc² · t. ④ PE đọc từ chuỗi loại cáp, so với bảng 54.2. Cột ⑤ là kiểm tra bổ sung của app (không tính vào kết luận): Ik min pha–PE cuối tuyến theo phương pháp quy ước so với ngưỡng cắt từ của CB (10·In, động cơ dùng MCB 20·In).</p>
 </section>
 
-<section class="pane" id="p-nganmach">
-  <h2>Tổng trở và dòng ngắn mạch 3 pha</h2>
-  <div class="scroll"><table id="scTable"></table></div>
-  <div class="two">
-    <div>
-      <h3>Dòng ngắn mạch lớn nhất cuối mỗi mạch (kA)</h3>
-      <div class="bars" id="ikBars"></div>
-    </div>
-    <div>
-      <h3>Ik nhỏ nhất pha–PE so với ngưỡng cắt từ Im (A)</h3>
-      <div class="legend"><span><i style="background:var(--ink)"></i>Ik min</span><span><i style="background:var(--err)"></i>Im của CB</span></div>
-      <div class="bars" id="ikMinBars"></div>
-    </div>
-  </div>
-  <p class="note">Theo IEC 60909-0: c = 1,05, lưới trung thế R/X = 0,1, cáp đồng ở 20 °C. Mạch 1 pha tính dòng ngắn mạch pha–trung tính. Ik min tính theo phương pháp quy ước (0,8·U0, điện trở dây ×1,5) để kiểm tra CB cắt được sự cố chạm vỏ cuối đường dây; nếu không đạt thì tăng tiết diện hoặc dùng RCD.</p>
+<section class="pane" id="p-sld">
+  <div class="row"><label style="display:flex;gap:8px;align-items:center">Tủ <select id="sldPanel" class="w10"></select></label><span class="note">Bấm tên tủ con trên sơ đồ để mở tủ đó.</span></div>
+  <div class="diagram scroll" id="sld"></div>
 </section>
 
-<section class="pane" id="p-songhai">
-  <h2>Sóng hài tại thanh cái tủ tổng</h2>
+<section class="pane" id="p-sh">
+  <h2>Sóng hài tại phía hạ áp MBA (tham khảo)</h2>
   <div class="kpis" id="hKpis"></div>
   <div class="two">
-    <div>
-      <h3>Phổ dòng điện (% so với sóng cơ bản)</h3>
-      <div class="bars" id="hiBars"></div>
-      <h3>Phổ điện áp (%)</h3>
-      <div class="bars" id="huBars"></div>
-    </div>
-    <div>
-      <h3>Mô phỏng dạng sóng một chu kỳ (20 ms)</h3>
-      <div class="legend"><span><i style="background:var(--acc)"></i>Dòng điện thực (có sóng hài)</span><span><i style="background:var(--sl)"></i>Sóng sin cơ bản</span></div>
-      <svg class="wave" id="waveI" role="img" aria-label="Dạng sóng dòng điện"></svg>
-      <div class="legend" style="margin-top:12px"><span><i style="background:var(--err)"></i>Điện áp pha tại tủ</span></div>
-      <svg class="wave" id="waveU" role="img" aria-label="Dạng sóng điện áp"></svg>
-    </div>
+    <div><h3>Phổ dòng điện (% so với sóng cơ bản)</h3><div class="bars" id="hiBars"></div><h3>Phổ điện áp (%)</h3><div class="bars" id="huBars"></div></div>
+    <div><h3>Mô phỏng dạng sóng dòng điện một chu kỳ</h3><svg class="wave" id="waveI" role="img" aria-label="Dạng sóng dòng điện"></svg>
+      <h3>Dạng sóng điện áp pha</h3><svg class="wave" id="waveU" role="img" aria-label="Dạng sóng điện áp"></svg></div>
   </div>
-  <p class="note">Phổ dòng lấy theo giá trị điển hình của từng loại tải; các nguồn hài được cộng cùng pha (ước tính an toàn). Điện áp hài Uh = Ih·h·X nguồn (lưới + MBA + cáp tổng). Góc pha của sóng hài là giả định, dạng sóng chỉ để minh họa. Ngưỡng tham khảo: THDu ≤ 5% (IEEE 519), ≤ 8% (IEC 61000-2-4 lớp 2).</p>
+  <p class="note" id="hNote"></p>
 </section>
 
-<section class="pane" id="p-xuat">
-  <h2>Lưu và xuất dữ liệu</h2>
-  <p class="note">Dữ liệu tự lưu trong trình duyệt của bạn. Để lưu lâu dài hoặc chuyển sang máy khác, bấm “Sao chép dữ liệu dự án” rồi dán vào file .json hoặc gửi cho Claude. Bảng kết quả dạng CSV dán thẳng được vào Excel.</p>
+<section class="pane" id="p-bt">
+  <div class="row"><button class="b" id="resetTables">Khôi phục bảng tra gốc của công ty</button><span class="note">Sửa số trong bảng CB và bảng cáp chính được lưu riêng cho dự án này.</span></div>
+  <div id="tblView"></div>
+</section>
+
+<section class="pane" id="p-io">
+  <h2>Nhập file Excel load schedule</h2>
+  <div class="drop" id="drop"><p>Kéo thả file .xlsx vào đây, hoặc</p><input type="file" id="file" accept=".xlsx,.xlsm" style="max-width:340px;background:var(--bg);color:var(--ink)"></div>
+  <p class="note">App đọc sheet Thông số dự án, Trans - Calculation (từ dòng 6, cột A đến V), ba cột nhập của Cable Check và các bảng tra (Parameter Table 1, 2, 4). Ô CB, tiết diện, số sợi trong file mà đang gõ số (không phải công thức) được giữ là chọn tay. Dữ liệu dự án hiện tại sẽ bị thay; bấm Hoàn tác nếu cần quay lại.</p>
+  <div id="importNote"></div>
+  <h2>Xuất kết quả</h2>
   <div class="row">
-    <button class="b p" id="cpCsv">Sao chép bảng kết quả (Excel)</button>
+    <button class="b p" id="expXlsx">Tải file Excel (.xlsx)</button>
+    <button class="b" id="cpTsv">Sao chép bảng tải (dán vào Excel)</button>
     <button class="b" id="cpJson">Sao chép dữ liệu dự án (JSON)</button>
-    <button class="b" id="reset">Nạp lại dữ liệu mẫu</button>
-    <button class="b" id="clear">Xóa hết phụ tải</button>
   </div>
-  <h3>Nhập dữ liệu dự án</h3>
-  <textarea id="jsonIn" placeholder="Dán nội dung JSON đã sao chép trước đây vào đây"></textarea>
-  <div class="row"><button class="b" id="loadJson">Nhập dữ liệu</button></div>
+  <p class="note">File xuất có 3 sheet cùng tên và cùng thứ tự cột với file mẫu, chứa giá trị đã tính (không kèm công thức).</p>
+  <h3>Nhập dữ liệu JSON</h3>
+  <textarea id="jsonIn" placeholder="Dán nội dung JSON đã sao chép trước đây"></textarea>
+  <div class="row"><button class="b" id="loadJson">Nhập JSON</button><button class="b" id="reset">Nạp dữ liệu mẫu</button></div>
 </section>
 
-<footer>Kết quả mang tính sơ bộ, dùng giá trị điển hình của IEC. Cần đối chiếu catalogue nhà sản xuất (CB, cáp) và quy chuẩn QCVN, TCVN hiện hành trước khi phát hành hồ sơ thiết kế.</footer>
+<footer>Cách tính và bảng tra theo file load schedule của công ty (Schneider EIG, TCVN 7447-5-52 / IEC 60364-5-52, IEC 60909). Kết quả cần người thiết kế kiểm tra trước khi phát hành hồ sơ.</footer>
 </div>
 <div class="toast" id="toast" role="status"></div>
 
+<script src="tables.js"></script>
 <script src="calc.js"></script>
+<script src="excel.js"></script>
 <script src="sample.js"></script>
 <script>
 {
-const C = window.EDCalc;
+const C = window.EDCalc, X = window.EDExcel, BASE = window.EDTables;
 const $ = id => document.getElementById(id);
-const esc = v => String(v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-const f = (v, d = 1) => (v == null || !isFinite(v)) ? '—' : v.toLocaleString('vi-VN', { minimumFractionDigits: d, maximumFractionDigits: d });
-const KEY = 'ed-app-project-v1';
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const f = (v, d = 1) => (v == null || v === '' || !isFinite(v)) ? '' : (+v).toLocaleString('vi-VN', { minimumFractionDigits: d, maximumFractionDigits: d });
 const clone = o => JSON.parse(JSON.stringify(o));
+const KEY = 'ed-loadschedule-v2';
+const RES = s => s === 'OK' ? 'ok' : /^NG/.test(s) ? 'ng' : 'nt';
 
-let proj;
-try { proj = JSON.parse(localStorage.getItem(KEY)) } catch (e) { proj = null }
-if (!proj || !proj.loads || !proj.settings) proj = clone(window.EDSample);
-proj.settings = Object.assign(clone(window.EDSample.settings), proj.settings);
-const hist = [];
-let last = JSON.stringify(proj);
-let res;
+function fresh() { const s = clone(window.EDSample); return { params: Object.assign(clone(C.DEFAULT_PARAMS), s.params), rows: s.rows, tables: clone(BASE) }; }
+let proj; try { proj = JSON.parse(localStorage.getItem(KEY)); } catch (e) { proj = null; }
+if (!proj || !Array.isArray(proj.rows)) proj = fresh();
+proj.params = Object.assign(clone(C.DEFAULT_PARAMS), proj.params); proj.tables = proj.tables || clone(BASE);
+const hist = []; let last = JSON.stringify(proj), res, sldPanel = null;
 
 function save() {
   const now = JSON.stringify(proj);
-  if (now !== last) { hist.push(last); if (hist.length > 60) hist.shift(); last = now; }
-  try { localStorage.setItem(KEY, now) } catch (e) {}
+  if (now !== last) { hist.push(last); if (hist.length > 80) hist.shift(); last = now; }
+  try { localStorage.setItem(KEY, now); } catch (e) {}
 }
-function toast(m) { const t = $('toast'); t.textContent = m; t.classList.add('on'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('on'), 1800); }
+function toast(m) { const t = $('toast'); t.textContent = m; t.classList.add('on'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('on'), 2600); }
 async function copy(text, msg) {
-  try { await navigator.clipboard.writeText(text); toast(msg) }
-  catch (e) { $('jsonIn').value = text; showTab('xuat'); toast('Không sao chép tự động được: nội dung đã đặt vào ô bên dưới') }
+  try { await navigator.clipboard.writeText(text); toast(msg); }
+  catch (e) { $('jsonIn').value = text; toast('Không sao chép tự động được: nội dung đã đặt vào ô JSON bên dưới'); }
 }
 
-// ----- Bảng nhập phụ tải -----
-const opt = (list, v) => list.map(([k, t]) => `<option value="${esc(k)}"${String(k) === String(v) ? ' selected' : ''}>${esc(t)}</option>`).join('');
-const TYPES = Object.entries(C.LOAD_TYPES).map(([k, t]) => [k, t.name]);
-function renderLoads() {
-  $('loadRows').innerHTML = proj.loads.map((l, i) => `<tr data-i="${i}">
-    <td><input class="nm" data-k="name" value="${esc(l.name)}" aria-label="Tên phụ tải"></td>
-    <td><select class="ty" data-k="type" aria-label="Loại tải">${opt(TYPES, l.type)}</select></td>
-    <td><select class="xs" data-k="phases" aria-label="Số pha">${opt([[1, '1'], [3, '3']], l.phases)}</select></td>
-    <td><select class="xs" data-k="phase" aria-label="Nối pha"${l.phases === 3 ? ' disabled' : ''}>${l.phases === 3 ? '<option>3P</option>' : opt([['L1', 'L1'], ['L2', 'L2'], ['L3', 'L3']], l.phase || 'L1')}</select></td>
-    <td><input class="sm" type="number" step="0.1" min="0" data-k="p" value="${esc(l.p)}" aria-label="Công suất kW"></td>
-    <td><input class="xs" type="number" step="1" min="0" data-k="qty" value="${esc(l.qty)}" aria-label="Số lượng"></td>
-    <td><input class="xs" type="number" step="0.05" min="0" max="1" data-k="ku" value="${esc(l.ku)}" aria-label="Ku"></td>
-    <td><input class="xs" type="number" step="0.01" min="0.1" max="1" data-k="pf" value="${esc(l.pf)}" aria-label="cos phi"></td>
-    <td><input class="xs" type="number" step="0.01" min="0.1" max="1" data-k="eff" value="${esc(l.eff)}" aria-label="Hiệu suất"></td>
-    <td><input class="sm" type="number" step="1" min="1" data-k="L" value="${esc(l.L)}" aria-label="Chiều dài cáp"></td>
-    <td><select class="sm" data-k="ins" aria-label="Cách điện">${opt([['PVC', 'PVC'], ['XLPE', 'XLPE']], l.ins)}</select></td>
-    <td><select class="xs" data-k="method" aria-label="Lắp đặt">${opt([['C', 'C'], ['E', 'E']], l.method)}</select></td>
-    <td><button class="x" data-del="${i}" aria-label="Xóa ${esc(l.name)}">×</button></td></tr>`).join('');
+// ---------- 1. Danh sách tải ----------
+const CODES = () => (proj.tables.loadTypes || []).map(t => t.code);
+const opt = (list, v) => list.map(x => { const [k, t] = Array.isArray(x) ? x : [x, x]; return `<option value="${esc(k)}"${String(k) === String(v) ? ' selected' : ''}>${esc(t)}</option>`; }).join('');
+const inp = (i, k, v, cls = 'w3', type = 'number', extra = '') => `<input class="${cls}" type="${type}" ${type === 'number' ? 'step="any"' : ''} data-i="${i}" data-k="${k}" value="${esc(v ?? '')}" aria-label="${k}" ${extra}>`;
+function ovr(i, k, man, auto, cls = 'w3') {
+  const isMan = man !== null && man !== undefined && man !== '';
+  return `<input class="${cls} ${isMan ? 'man' : 'auto'}" type="number" step="any" data-i="${i}" data-k="${k}" data-auto="${esc(auto ?? '')}" value="${esc(isMan ? man : (auto ?? ''))}" aria-label="${k}" title="${isMan ? 'Chọn tay. Bảng tra: ' + esc(auto ?? '—') : 'Tự tra bảng'}">`;
 }
-const NUM = ['phases', 'p', 'qty', 'ku', 'pf', 'eff', 'L'];
-$('loadRows').addEventListener('change', e => {
-  const k = e.target.dataset.k; if (!k) return;
-  const l = proj.loads[+e.target.closest('tr').dataset.i];
-  let v = e.target.value;
-  if (NUM.includes(k)) v = parseFloat(v) || 0;
-  l[k] = v;
-  if (k === 'type') { const t = C.LOAD_TYPES[v]; Object.assign(l, { pf: t.pf, eff: t.eff, ku: t.ku }); if (v === 'light' || v === 'socket') l.phases = 1; }
-  if (k === 'phases' && v === 1 && !l.phase) l.phase = 'L1';
-  if (k === 'type' || k === 'phases') renderLoads();
-  update();
-});
-$('loadRows').addEventListener('click', e => {
-  const d = e.target.dataset.del; if (d == null) return;
-  proj.loads.splice(+d, 1); renderLoads(); update();
-});
-$('addLoad').onclick = () => {
-  const n = proj.loads.length;
-  proj.loads.push({ name: 'Phụ tải ' + (n + 1), type: 'other', phases: 3, phase: 'L1', p: 10, qty: 1, ku: 1, pf: 0.85, eff: 1, L: 30, ins: 'XLPE', method: 'E' });
-  renderLoads(); update();
-  const r = $('loadRows').lastElementChild; r && r.querySelector('input').focus();
-};
-function undo() {
-  if (!hist.length) { toast('Không còn thao tác để hoàn tác'); return; }
-  last = hist.pop(); proj = JSON.parse(last);
-  try { localStorage.setItem(KEY, last) } catch (e) {}
-  renderLoads(); renderForms(); update(true);
+function renderTable() {
+  const head = `<thead><tr><th>No.</th><th>From</th><th>To</th><th>Mô tả</th><th class="n">P (kW)</th><th>Mã tải</th><th class="n">cosφ</th><th class="n">SL</th><th class="n">Ks</th><th class="n">Ku</th><th class="n">Ptt (kW)</th><th class="n">Ib (A)</th><th class="n">CB (AT)</th><th class="n">Icu (kA)</th><th class="n">S (mm²)</th><th>Loại cáp</th><th class="n">n</th><th>Ruột</th><th class="n">L (m)</th><th class="n">Isc (kA)</th><th class="n">ΔU (%)</th><th>CC</th><th></th></tr></thead>`;
+  let no = 0;
+  const body = res.rows.map(r => {
+    const i = r.i, x = proj.rows[i];
+    if (r.kind === 'panel') {
+      no++;
+      return `<tr class="pn"><td>${no}</td><td>${inp(i, 'frm', x.frm, 'w6', 'text')}</td><td></td><td>${inp(i, 'desc', x.desc, 'w10', 'text')}</td><td></td>
+      <td><select class="w4" data-i="${i}" data-k="code">${opt(CODES(), x.code)}</select></td><td>${inp(i, 'cos', x.cos, 'w2')}</td><td></td><td>${inp(i, 'ks', x.ks, 'w2')}</td><td></td>
+      <td class="n">${f(r.ptt, 1)}</td><td class="n">${f(r.ib, 1)}</td><td class="n">${r.cb ?? '—'}</td><td>${inp(i, 'icu', x.icu, 'w2')}</td><td colspan="5"></td><td></td>
+      <td class="n">${f(r.isc, 2)}</td><td class="n">${f(r.duPct, 2)}</td><td></td>
+      <td><button class="i" data-act="addRow" data-i="${i}" title="Thêm tuyến vào tủ ${esc(x.frm)}" aria-label="Thêm tuyến">＋</button><button class="i del" data-act="del" data-i="${i}" aria-label="Xóa dòng tủ">×</button></td></tr>`;
+    }
+    const cc = r.check;
+    return `<tr class="${r.kind === 'source' ? 'src' : ''}"><td></td><td>${inp(i, 'frm', x.frm, 'w6', 'text')}</td><td>${inp(i, 'to', x.to, 'w6', 'text')}</td><td>${inp(i, 'desc', x.desc, 'w10', 'text')}</td>
+    <td>${r.pAuto ? `<input class="w3" disabled value="${esc(f(r.pIn, 1))}" title="Lấy từ Ptt tủ ${esc(r.to)}">` : inp(i, 'p', x.p)}</td>
+    <td><select class="w4" data-i="${i}" data-k="code">${opt(CODES(), x.code)}</select></td><td>${inp(i, 'cos', x.cos, 'w2')}</td><td>${inp(i, 'qty', x.qty, 'w2')}</td><td>${inp(i, 'ks', x.ks, 'w2')}</td><td>${inp(i, 'ku', x.ku, 'w2')}</td>
+    <td class="n">${f(r.ptt, 2)}</td><td class="n">${f(r.ib, 1)}</td><td>${ovr(i, 'cbMan', x.cbMan, r.cbAuto)}</td><td>${inp(i, 'icu', x.icu, 'w2')}</td>
+    <td>${ovr(i, 'sMan', x.sMan, r.sAuto, 'w2')}</td><td title="${esc(r.cable)}">${esc(r.cable)}</td><td>${ovr(i, 'nMan', x.nMan, r.nAuto, 'w2')}</td>
+    <td><select class="w2" data-i="${i}" data-k="cond">${opt(['Cu', 'Al'], x.cond || 'Cu')}</select></td><td>${inp(i, 'L', x.L, 'w2')}</td>
+    <td class="n">${f(r.isc, 2)}</td><td class="n${cc && cc.r2 === 'NG' ? ' ng' : ''}">${f(r.duPct, 2)}</td>
+    <td class="${cc ? RES(cc.result) : ''}" title="${esc(cc ? cc.result : '')}">${cc ? (cc.ok ? 'OK' : 'NG') : ''}</td>
+    <td><button class="i" data-act="up" data-i="${i}" aria-label="Lên">↑</button><button class="i" data-act="down" data-i="${i}" aria-label="Xuống">↓</button><button class="i" data-act="dup" data-i="${i}" aria-label="Nhân bản">⧉</button><button class="i del" data-act="del" data-i="${i}" aria-label="Xóa">×</button></td></tr>`;
+  }).join('');
+  $('tt').innerHTML = head + '<tbody>' + body + '</tbody>';
 }
-$('undo').onclick = undo;
-document.addEventListener('keydown', e => {
-  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && !/INPUT|TEXTAREA/.test(document.activeElement.tagName)) { e.preventDefault(); undo(); }
-});
-
-// ----- Form nguồn / cài đặt -----
-const SRC = [
-  ['gridMva', 'Công suất ngắn mạch lưới trung thế (MVA)', 'number', 'Hỏi điện lực; thường 250–500 MVA ở lưới 22 kV'],
-  ['trKva', 'Công suất MBA (kVA)', 'number'],
-  ['uk', 'Điện áp ngắn mạch MBA uk (%)', 'number', '≤ 630 kVA: 4%; ≥ 800 kVA: 5–6%'],
-  ['pkKw', 'Tổn hao ngắn mạch MBA Pk (kW)', 'number', 'Theo biên bản thí nghiệm / catalogue'],
-  ['mainL', 'Chiều dài cáp MBA → tủ tổng (m)', 'number'],
-  ['mainIns', 'Cách điện cáp tổng', [['XLPE', 'XLPE'], ['PVC', 'PVC']]],
-  ['mainMethod', 'Lắp đặt cáp tổng', [['E', 'E: trên máng / thang cáp'], ['C', 'C: ốp tường, đi trực tiếp']]],
-  ['mainBy', 'Chọn CB tổng theo', [['load', 'Dòng phụ tải tính toán'], ['tr', 'Dòng định mức MBA']]]
-];
-const SET = [
-  ['ambient', 'Nhiệt độ môi trường (°C)', 'number', 'Việt Nam thường lấy 35–40 °C'],
-  ['kg', 'Hệ số nhóm cáp k2', 'number', '1 nếu đi riêng; 0,8 khi 3–4 mạch chung máng'],
-  ['ks', 'Hệ số đồng thời Ks (0 = tự động)', 'number'],
-  ['cbMargin', 'Hệ số dự phòng khi chọn CB', 'number'],
-  ['vdMainLimit', 'Sụt áp cho phép trên cáp tổng (%)', 'number']
-];
-function form(list) {
-  return list.map(([k, label, type, hint]) => `<label>${esc(label)}${Array.isArray(type)
-    ? `<select data-s="${k}">${opt(type, proj.settings[k])}</select>`
-    : `<input type="number" step="any" data-s="${k}" value="${esc(proj.settings[k])}">`}${hint ? `<small>${esc(hint)}</small>` : ''}</label>`).join('');
-}
-function renderForms() { $('srcForm').innerHTML = form(SRC); $('setForm').innerHTML = form(SET); }
+const NUMK = ['p', 'cos', 'qty', 'ks', 'ku', 'icu', 'L', 'cbMan', 'sMan', 'nMan', 'nGrp', 'tClear', 'i2t'];
 document.addEventListener('change', e => {
-  const k = e.target.dataset.s; if (!k) return;
-  proj.settings[k] = e.target.tagName === 'SELECT' ? e.target.value : (parseFloat(e.target.value) || 0);
+  const t = e.target, k = t.dataset.k, i = t.dataset.i;
+  if (k && i != null) {
+    const x = proj.rows[+i]; let v = t.value.trim();
+    if (NUMK.includes(k)) v = v === '' ? null : (isFinite(+v.replace(',', '.')) ? +v.replace(',', '.') : null);
+    if (['cbMan', 'sMan', 'nMan'].includes(k) && v != null && String(v) === t.dataset.auto) v = null;
+    if (k === 'frm' && C.isPanelRow(x)) { // đổi tên tủ: cập nhật các tuyến liên quan
+      const old = x.frm; proj.rows.forEach(r => { if (r.frm === old) r.frm = v; if (r.to === old) r.to = v; });
+    } else x[k] = v;
+    update(); return;
+  }
+  const pk = t.dataset.p;
+  if (pk) {
+    let v = t.type === 'checkbox' ? t.checked : t.value;
+    if (t.type === 'number') v = v === '' ? null : +v;
+    if (pk === 'TR_NAME') { const old = proj.params.TR_NAME; proj.rows.forEach(r => { if (r.frm === old) r.frm = v; }); }
+    proj.params[pk] = v; update(); return;
+  }
+  const tb = t.dataset.tb;
+  if (tb) { const [name, a, b] = tb.split(':'); proj.tables[name][+a][+b] = t.value === '' ? null : +t.value; update(); }
+});
+$('tt').addEventListener('click', e => {
+  const b = e.target.closest('button[data-act]'); if (!b) return;
+  const i = +b.dataset.i, rows = proj.rows, x = rows[i];
+  if (b.dataset.act === 'del') {
+    if (C.isPanelRow(x) && rows.some(r => r.frm === x.frm && r.to)) {
+      if (b.dataset.armed) { proj.rows = rows.filter(r => r.frm !== x.frm); update(); toast('Đã xóa tủ và các tuyến của tủ. Bấm Hoàn tác nếu cần.'); }
+      else { b.dataset.armed = 1; setTimeout(() => delete b.dataset.armed, 3000); toast('Tủ còn tuyến con. Bấm × lần nữa trong 3 giây để xóa cả tủ.'); }
+      return;
+    }
+    rows.splice(i, 1);
+  }
+  if (b.dataset.act === 'dup') rows.splice(i + 1, 0, Object.assign(clone(x), { to: x.to + ' (2)' }));
+  if (b.dataset.act === 'up' && i > 0) [rows[i - 1], rows[i]] = [rows[i], rows[i - 1]];
+  if (b.dataset.act === 'down' && i < rows.length - 1) [rows[i + 1], rows[i]] = [rows[i], rows[i + 1]];
+  if (b.dataset.act === 'addRow') {
+    let j = i; while (j + 1 < rows.length && rows[j + 1].frm === x.frm && rows[j + 1].to) j++;
+    const n = rows.filter(r => r.frm === x.frm && r.to).length + 1;
+    rows.splice(j + 1, 0, { frm: x.frm, to: `${x.frm}-${String(n).padStart(2, '0')}`, desc: '', p: 5, code: '3-DB', cos: 0.85, qty: 1, ks: 1, ku: 1, icu: null, cond: 'Cu', L: 30 });
+  }
   update();
 });
+$('addPanel').onclick = () => {
+  const names = new Set(proj.rows.map(r => r.frm));
+  let k = 1; while (names.has('DB-' + k)) k++;
+  const name = 'DB-' + k, parent = res.top || proj.params.TR_NAME;
+  let j = proj.rows.findIndex(r => r.frm === parent && !r.to);
+  if (j >= 0) { while (j + 1 < proj.rows.length && proj.rows[j + 1].frm === parent && proj.rows[j + 1].to) j++; proj.rows.splice(j + 1, 0, { frm: parent, to: name, desc: 'Tủ ' + name, p: null, code: '3-DB', cos: 0.85, qty: 1, ks: 1, ku: 1, icu: null, cond: 'Cu', L: 30 }); }
+  proj.rows.push({ frm: name, to: '', desc: 'TỦ ' + name, code: '3-DB', cos: 0.85, ks: 1, icu: null });
+  proj.rows.push({ frm: name, to: name + '-01', desc: '', p: 5, code: '3-DB', cos: 0.85, qty: 1, ks: 1, ku: 1, icu: null, cond: 'Cu', L: 30 });
+  update(); toast(`Đã thêm tủ ${name} cấp từ ${parent}. Đổi tên ở cột From của dòng tủ.`);
+};
+function undo() { if (!hist.length) { toast('Không còn thao tác để hoàn tác'); return; } last = hist.pop(); proj = JSON.parse(last); try { localStorage.setItem(KEY, last); } catch (e) {} update(true); }
+$('undo').onclick = undo;
+document.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) { e.preventDefault(); undo(); } });
 
-// ----- Tabs -----
-function showTab(t) {
-  document.querySelectorAll('#tabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.t === t));
-  document.querySelectorAll('section.pane').forEach(p => p.classList.toggle('on', p.id === 'p-' + t));
-  try { localStorage.setItem(KEY + '-tab', t) } catch (e) {}
-  if (t === 'songhai') drawWaves();
-}
-$('tabs').addEventListener('click', e => { const t = e.target.dataset.t; if (t) showTab(t); });
-
-// ----- Kết quả -----
-const brLabel = b => `${b.frame}${b.curve ? ' ' + b.curve : ''} ${b.poles} ${b.In}A`;
-const cabLabel = fd => C.cableLabel(fd.cable, fd.phases, fd.load.ins, fd.pe);
-const mainCab = () => C.cableLabel(res.main.cable, 3, proj.settings.mainIns, C.peSize(res.main.cable.S));
-function bars(rows, max) {
-  return rows.map(r => `<div class="bar"><span>${esc(r.label)}</span><div class="track">${r.parts.map(p =>
-    `<div class="fill ${p.c || ''}" style="width:${Math.min(100, 100 * p.v / max)}%"></div>`).join('')}${r.lim != null
-    ? `<div class="lim" style="left:${Math.min(100, 100 * r.lim / max)}%"></div>` : ''}<span class="val">${esc(r.text)}</span></div></div>`).join('');
-}
-
-function renderKpis() {
-  const s = proj.settings, h = res.harmonics;
-  const k = [
-    ['hi', f(res.S, 1) + ' kVA', `Công suất tính toán · cosφ ${f(res.pf, 2)} · Ks ${f(res.ks, 2)}`],
-    ['', f(res.main.Ib, 0) + ' A', `Dòng tính toán · CB tổng ${res.main.breaker.frame} ${res.main.In} A`],
-    ['', f(res.trLoad, 0) + '%', `Tải của MBA ${s.trKva} kVA`],
-    ['', f(res.sc.ikBus, 1) + ' kA', `Ngắn mạch tại tủ · Icu ≥ ${res.main.breaker.icu ?? '>150'} kA`],
-    ['', f(res.maxVd, 2) + '%', 'Sụt áp lớn nhất'],
-    ['', f(h.thdu, 1) + '%', `THDu · THDi ${f(h.thdi, 0)}%`]
-  ];
-  $('kpis').innerHTML = k.map(([c, v, l]) => `<div class="kpi ${c}"><b>${esc(v)}</b><span>${esc(l)}</span></div>`).join('');
-  const w = res.warnings;
-  $('warns').innerHTML = w.length
-    ? w.map(x => `<li class="${x.lvl}">${esc(x.msg)}</li>`).join('')
-    : '<li class="ok">Tất cả mạch đạt yêu cầu về dòng, sụt áp, ngắn mạch và sóng hài.</li>';
+// ---------- 2. Thông số dự án ----------
+const PF = [
+  ['1. Thông tin dự án', [['PRJ_NAME', 'Tên dự án', 'text'], ['PRJ_CODE', 'Mã dự án', 'text'], ['PRJ_SYSTEM', 'Hạng mục', 'text'], ['PRJ_REV', 'Phiên bản / ngày', 'text']]],
+  ['2. Điện áp và hệ số ngắn mạch', [['U_3P', 'Điện áp dây 3 pha (V)'], ['U_1P', 'Điện áp pha (V)'], ['C_MAX', 'Hệ số điện áp c (Isc max)', 'number', 'IEC 60909-0: 1,05 hoặc 1,10']]],
+  ['3. Cáp', [['RHO_CU', 'Điện trở suất đồng (mΩ.mm²/m)'], ['RHO_AL', 'Điện trở suất nhôm (mΩ.mm²/m)'], ['X_CABLE', 'Điện kháng cáp (mΩ/m)'], ['T_AMB', 'Nhiệt độ môi trường (°C)'], ['INST_METHOD', 'Phương pháp lắp đặt', 'text'], ['K_TEMP', 'Hệ số nhiệt độ k1 (thông tin)'], ['K_GROUP', 'Hệ số nhóm k2 (thông tin)']]],
+  ['4. Máy biến áp', [['TR_NAME', 'Tên MBA (điểm nguồn)', 'text', 'Trùng với cột From của tuyến MBA → tủ tổng'], ['TR_KVA', 'Công suất MBA (kVA)'], ['TR_TYPE', 'Loại MBA', ['Dầu', 'Khô']], ['TR_UK', 'Điện áp ngắn mạch Uk (%)'], ['TR_UR', 'Điện áp thứ cấp MBA (V)', 'number', 'Để trống = bằng U dây'], ['TR_R_MAN', 'R MBA nhập tay (mΩ)', 'number', 'Để trống = tra bảng'], ['COS_S', 'cosφ tính S yêu cầu']]],
+  ['6. Kiểm tra cáp', [['INST_GROUP', 'Kiểu lắp đặt (tra k2)', ['Thang cáp', 'Máng cáp có lỗ']], ['SC_ARR', 'Cách xếp cáp 1 lõi 3 pha', ['Tam giác', 'Phẳng sát nhau']], ['N_GROUP_DEF', 'Số mạch đi chung (mặc định)'], ['T_CLEAR', 'Thời gian cắt ngắn mạch mặc định (s)'], ['DU_LIGHT', 'ΔU cho phép chiếu sáng (%)'], ['DU_POWER', 'ΔU cho phép tải khác (%)']]],
+  ['Bổ sung của app (Excel không có)', [['GRID_ON', 'Tính thêm tổng trở lưới trung thế', 'check', 'Tắt = giống file Excel (Isc lớn hơn thực tế, thiên an toàn)'], ['GRID_MVA', 'Công suất ngắn mạch lưới (MVA)', 'number', 'Hỏi điện lực, thường 250–500 MVA']]]
+];
+function renderParams() {
+  const P = proj.params, tr = res.tr;
+  $('paramForm').innerHTML = PF.map(([t, fs]) => `<fieldset><legend>${esc(t)}</legend><div class="grid">${fs.map(([k, l, ty = 'number', h]) => `<label>${esc(l)}${
+    Array.isArray(ty) ? `<select data-p="${k}">${opt(ty, P[k])}</select>`
+    : ty === 'check' ? `<input type="checkbox" data-p="${k}" ${P[k] ? 'checked' : ''} style="width:22px;min-height:22px">`
+    : `<input type="${ty}" ${ty === 'number' ? 'step="any"' : ''} data-p="${k}" value="${esc(P[k] ?? '')}">`}${h ? `<small>${esc(h)}</small>` : ''}</label>`).join('')}${t.startsWith('4') ? `
+    <label>R MBA tra bảng<span class="calc">${tr.Rtbl == null ? 'không có trong bảng' : f(tr.Rtbl, 2) + ' mΩ'}</span></label>
+    <label>Z = Uk·U²/S<span class="calc">${f(tr.Z, 3)} mΩ</span></label><label>X = √(Z² − R²)<span class="calc">${f(tr.X, 3)} mΩ</span></label>
+    <label>Isc tại đầu cực MBA<span class="calc">${f(tr.isc, 2)} kA</span></label><label>S yêu cầu (S-cal)<span class="calc">${f(res.sCal, 1)} kVA · ${f(res.trLoad, 0)}% MBA</span></label>` : ''}</div></fieldset>`).join('')
+    + `<fieldset><legend>5. Bảng loại tải</legend><div class="scroll"><table><tr><th>Mã</th><th>Số pha</th><th>Kiểu mạch sụt áp</th><th>Mô tả</th></tr>${(proj.tables.loadTypes || []).map(t => `<tr><td><b>${esc(t.code)}</b></td><td>${esc(t.phases)}</td><td>${esc(t.kind)}</td><td>${esc(t.desc)}</td></tr>`).join('')}</table></div></fieldset>`;
 }
 
+// ---------- 3. Cable Check ----------
+function renderCC() {
+  $('ccSum').innerHTML = `Số tuyến OK: <span class="ok">${res.okCount}</span> · NG: <span class="ng">${res.ng}</span>`;
+  const only = $('onlyNg').checked;
+  const head = `<tr><th>From</th><th>To</th><th>Mã</th><th class="n">Ib</th><th class="n">In</th><th>Loại cáp</th><th class="n">S</th><th class="n">n</th><th>Kết cấu</th><th>Cách điện</th><th class="n">Iz0</th><th class="n">k1</th><th class="n">Số mạch nhóm</th><th class="n">k2</th><th class="n">Iz</th><th>①</th><th class="n">S min Iz</th><th class="n">ΔU %</th><th class="n">cho phép</th><th>②</th><th class="n">Isc đầu (kA)</th><th class="n">t cắt (s)</th><th class="n">I²t (kA²s)</th><th class="n">k</th><th class="n">S min nhiệt</th><th class="n">S·n</th><th>③</th><th class="n">PE có</th><th class="n">PE cần</th><th>④</th><th>Kết luận</th><th class="n">⑤ Ik min / Im (A)</th></tr>`;
+  const rows = res.rows.filter(r => r.check && (!only || !r.check.ok)).map(r => {
+    const c = r.check, x = proj.rows[r.i], R = s => `<td class="${RES(s)}">${esc(s)}</td>`;
+    return `<tr><td>${esc(r.frm)}</td><td>${esc(r.to)}</td><td>${esc(r.code)}</td><td class="n">${f(r.ib, 1)}</td><td class="n">${r.cb}</td><td>${esc(r.cable)}</td><td class="n">${r.S}</td><td class="n">${r.n}</td><td>${esc(c.structure)}</td><td>${c.ins}</td>
+    <td class="n">${f(c.iz0, 0)}</td><td class="n">${f(c.k1, 2)}</td><td>${inp(r.i, 'nGrp', x.nGrp, 'w2', 'number', `placeholder="${proj.params.N_GROUP_DEF}"`)}</td><td class="n">${f(c.k2, 2)}</td><td class="n">${f(c.iz, 0)}</td>${R(c.r1)}<td class="n">${esc(c.sMinIz ?? '')}</td>
+    <td class="n">${f(r.duPct, 2)}</td><td class="n">${c.duMax}</td>${R(c.r2)}<td class="n">${f(c.iscFrom, 2)}</td><td>${inp(r.i, 'tClear', x.tClear, 'w2', 'number', `placeholder="${proj.params.T_CLEAR}"`)}</td><td>${inp(r.i, 'i2t', x.i2t, 'w2')}</td>
+    <td class="n">${c.kTh}</td><td class="n">${f(c.sMinTh, 1)}</td><td class="n">${f(c.sn, 1)}</td>${R(c.r3)}<td class="n">${c.pe ?? ''}</td><td class="n">${f(c.peReq, 1)}</td>${R(c.r4)}<td class="${RES(c.result)}">${esc(c.result)}</td>
+    <td class="n ${c.r5 === 'NG' ? 'ng' : ''}">${c.ikMin ? f(c.ikMin, 0) + ' / ' + c.im : ''}</td></tr>`;
+  }).join('');
+  $('ccT').innerHTML = head + (rows || '<tr><td colspan="32">Không có tuyến nào.</td></tr>');
+}
+$('onlyNg').onchange = e => { e.stopPropagation(); renderCC(); };
+
+// ---------- 4. Sơ đồ nguyên lý ----------
 function renderSld() {
-  const fs = res.feeders, s = proj.settings, el = $('sld');
-  const colW = 132, n = Math.max(fs.length, 1);
-  const W = Math.max(el.clientWidth || 700, 60 + n * colW), H = 430;
-  const cx = Math.min(W, el.clientWidth || 700) / 2, busY = 230, x0 = (W - n * colW) / 2 + colW / 2;
+  const panels = [...res.panels.keys()];
+  if (!panels.length) { $('sld').innerHTML = '<p style="padding:12px">Chưa có tủ nào.</p>'; return; }
+  if (!sldPanel || !res.panels.has(sldPanel)) sldPanel = res.top && res.panels.has(res.top) ? res.top : panels[0];
+  $('sldPanel').innerHTML = opt(panels, sldPanel);
+  const pr = res.panels.get(sldPanel), inc = pr.parent, feeds = res.rows.filter(r => r.frm === sldPanel && r.to && r.kind !== 'panel');
+  const el = $('sld'), colW = 140, n = Math.max(feeds.length, 1);
+  const W = Math.max(el.clientWidth || 800, 80 + n * colW), H = 500, busY = 250;
+  const cx = Math.min(W, el.clientWidth || 800) / 2, x0 = (W - n * colW) / 2 + colW / 2;
   const brk = (x, y) => `<path class="w" d="M${x},${y} v14 M${x},${y + 14} l-10,22 M${x},${y + 38} v14"/><path class="w" d="M${x - 4},${y + 10} l8,8 M${x + 4},${y + 10} l-8,8"/>`;
-  let g = `<text x="${cx + 34}" y="24">MBA ${esc(s.trKva)} kVA · 22/0,4 kV · uk ${esc(s.uk)}%</text>
-  <circle class="w" cx="${cx}" cy="30" r="14"/><circle class="w" cx="${cx}" cy="48" r="14"/>
-  <path class="w" d="M${cx},62 v28"/>
-  <text x="${cx + 14}" y="82" class="s">${esc(mainCab())} · ${esc(s.mainL)} m</text>
-  ${brk(cx, 90)}
-  <text x="${cx + 16}" y="112">${esc(brLabel(res.main.breaker))} · ${res.main.breaker.icu ?? '>150'} kA</text>
-  <text x="${cx + 16}" y="128" class="s">Ik = ${f(res.sc.ikSec, 1)} kA</text>
-  <path class="w" d="M${cx},142 V${busY}"/>
-  <text x="${cx + 16}" y="${busY - 30}" class="s">Ib = ${f(res.main.Ib, 0)} A · ${f(res.S, 1)} kVA</text>
-  <line class="bus" x1="${x0 - colW / 2 + 16}" y1="${busY}" x2="${x0 + (n - 1) * colW + colW / 2 - 16}" y2="${busY}"/>
-  <text x="${x0 - colW / 2 + 16}" y="${busY - 10}">Thanh cái MSB · Ik ${f(res.sc.ikBus, 1)} kA</text>`;
-  fs.forEach((fd, i) => {
-    const x = x0 + i * colW, bad = fd.issues.length;
-    g += `<path class="w" d="M${x},${busY} v14"/>${brk(x, busY + 14)}
-    <path class="w" d="M${x},${busY + 66} v70"/>
-    <path class="w" d="M${x - 9},${busY + 136} h18 l-9,14 z"/>
-    <text x="${x}" y="${busY + 82}" text-anchor="middle" font-size="11">${esc(fd.breaker.frame + (fd.breaker.curve ? ' ' + fd.breaker.curve : '') + ' ' + fd.In + 'A')}</text>
-    <text x="${x}" y="${busY + 97}" text-anchor="middle" font-size="11" class="s">${esc(fd.cable ? (fd.cable.n > 1 ? fd.cable.n + '×' : '') + (fd.phases === 3 ? '4×' : '2×') + fd.cable.S + 'mm²' : '—')}</text>
-    <text x="${x}" y="${busY + 112}" text-anchor="middle" font-size="11" class="s">${esc(fd.cable ? fd.load.L + 'm · ΔU ' + f(fd.vdTotal, 1) + '%' : '')}</text>
-    <text x="${x}" y="${busY + 168}" text-anchor="middle" font-weight="700"${bad ? ' class="bad"' : ''}>${esc(fd.load.name.length > 18 ? fd.load.name.slice(0, 17) + '…' : fd.load.name)}</text>
-    <text x="${x}" y="${busY + 184}" text-anchor="middle" class="s">${esc(f(fd.load.p * fd.load.qty, 1) + ' kW · ' + (fd.phases === 3 ? '3 pha' : fd.load.phase))}</text>`;
+  const short = s => { s = String(s || ''); return s.length > 22 ? s.slice(0, 21) + '…' : s; };
+  let g = '';
+  if (inc && inc.kind === 'source') g += `<circle class="w" cx="${cx}" cy="26" r="14"/><circle class="w" cx="${cx}" cy="44" r="14"/><text x="${cx + 24}" y="30">${esc(res.P.TR_NAME)} · ${esc(res.P.TR_KVA)} kVA · Uk ${esc(res.P.TR_UK)}%</text><text x="${cx + 24}" y="46" class="s">Isc ${f(res.tr.isc, 1)} kA</text>`;
+  else if (inc) g += `<text x="${cx}" y="30" text-anchor="middle" class="lnk" data-go="${esc(inc.frm)}">↑ Từ tủ ${esc(inc.frm)}</text>`;
+  else g += `<text x="${cx}" y="30" text-anchor="middle" class="s">Chưa có tuyến cấp nguồn cho tủ này</text>`;
+  g += `<path class="w" d="M${cx},58 v40"/>`;
+  if (inc) g += `<text x="${cx + 14}" y="84" class="s">${esc(inc.cable)}${inc.n > 1 ? ' ×' + inc.n : ''} · ${esc(inc.L ?? '?')} m</text>`;
+  g += brk(cx, 98) + `<text x="${cx + 16}" y="122">CB ${pr.cb ?? '—'} A${pr.icu ? ' · ' + esc(pr.icu) + ' kA' : ''}</text>
+    <path class="w" d="M${cx},150 V${busY}"/><text x="${cx + 16}" y="${busY - 36}" class="s">Ptt ${f(pr.ptt, 1)} kW · Ib ${f(pr.ib, 0)} A · Ks ${esc(pr.ks ?? 1)}</text>
+    <line class="bus" x1="${Math.min(cx, x0) - colW / 2 + 16}" y1="${busY}" x2="${Math.max(cx, x0 + (n - 1) * colW) + colW / 2 - 16}" y2="${busY}"/>
+    <text x="${x0 - colW / 2 + 16}" y="${busY - 10}" font-weight="700">${esc(sldPanel)} · Isc ${f(pr.isc, 1)} kA · ΔU ${f(pr.duPct, 2)}%</text>`;
+  feeds.forEach((r, k) => {
+    const x = x0 + k * colW - 30, bad = r.check && !r.check.ok, sub = res.panels.has(r.to);
+    g += `<path class="w" d="M${x},${busY} v14"/>${brk(x, busY + 14)}<path class="w" d="M${x},${busY + 66} v86"/>
+    ${sub ? `<rect class="w" x="${x - 14}" y="${busY + 152}" width="28" height="20"/>` : `<path class="w" d="M${x - 9},${busY + 152} h18 l-9,14 z"/>`}
+    <text x="${x + 7}" y="${busY + 84}" text-anchor="start" font-size="11">CB ${r.cb ?? '—'}A${r.icu ? ' ' + esc(r.icu) + 'kA' : ''}</text>
+    <text x="${x + 7}" y="${busY + 99}" text-anchor="start" font-size="11" class="s">${r.n > 1 ? r.n + '×' : ''}${esc(r.S ?? '—')}mm² ${esc(r.cond)}</text>
+    <text x="${x + 7}" y="${busY + 114}" text-anchor="start" font-size="11" class="s">${esc(r.L ?? '?')}m · ΔU ${f(r.duPct, 1)}%</text>
+    <text x="${x + 7}" y="${busY + 129}" text-anchor="start" font-size="11" class="s">Isc ${f(r.isc, 1)} kA</text>
+    <text x="${x}" y="${busY + 192}" text-anchor="middle" font-weight="700" class="${sub ? 'lnk' : bad ? 'bad' : ''}" ${sub ? `data-go="${esc(r.to)}"` : ''}>${esc(short(r.to))}</text>
+    <text x="${x}" y="${busY + 208}" text-anchor="middle" class="s">${esc(short(r.desc))}</text>
+    <text x="${x}" y="${busY + 224}" text-anchor="middle" class="s">${f(r.ptt, 1)} kW · ${esc(r.code)}</text>`;
   });
-  el.innerHTML = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${g}</svg>`;
+  el.innerHTML = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Sơ đồ một sợi tủ ${esc(sldPanel)}">${g}</svg>`;
 }
+$('sldPanel').addEventListener('change', e => { e.stopPropagation(); sldPanel = e.target.value; renderSld(); });
+$('sld').addEventListener('click', e => { const t = e.target.closest('[data-go]'); if (t) { sldPanel = t.dataset.go; renderSld(); } });
 
-function renderResults() {
-  const fs = res.feeders, m = res.main;
-  const head = '<tr><th>Mạch</th><th class="n">P (kW)</th><th class="n">Ib (A)</th><th>CB</th><th class="n">Icu (kA)</th><th>Cáp</th><th class="n">Iz (A)</th><th class="n">ΔU (%)</th><th>Đánh giá</th></tr>';
-  const mainRow = `<tr><td><b>Tổng MSB</b></td><td class="n">${f(res.P, 1)}</td><td class="n">${f(m.Ib, 1)}</td><td>${esc(brLabel(m.breaker))}</td><td class="n">${m.breaker.icu ?? '>150'}</td><td>${esc(mainCab())}</td><td class="n">${f(m.cable.Iz, 0)}</td><td class="n">${f(m.vd, 2)}</td><td><span class="tag ok">Đạt</span></td></tr>`;
-  $('resTable').innerHTML = head + mainRow + fs.map(fd => `<tr><td>${esc(fd.load.name)}</td><td class="n">${f(fd.Pin, 1)}</td><td class="n">${f(fd.Ib, 1)}</td><td>${esc(brLabel(fd.breaker))}</td><td class="n">${fd.breaker.icu ?? '>150'}</td><td>${esc(cabLabel(fd))}${fd.cable && fd.cable.byVd ? ' <small>(tăng do sụt áp)</small>' : ''}</td><td class="n">${f(fd.cable && fd.cable.Iz, 0)}</td><td class="n">${f(fd.vdTotal, 2)}</td><td>${fd.issues.length ? `<span class="tag bad" title="${esc(fd.issues.join('; '))}">Xem lại</span>` : '<span class="tag ok">Đạt</span>'}</td></tr>`).join('');
-  const maxI = Math.max(1, ...fs.map(fd => Math.max(fd.Ib, fd.In, fd.cable ? fd.cable.Iz : 0)));
-  $('curBars').innerHTML = bars(fs.map(fd => ({ label: fd.load.name, text: `${f(fd.Ib, 0)} / ${fd.In} / ${f(fd.cable && fd.cable.Iz, 0)} A`,
-    parts: [{ v: fd.cable ? fd.cable.Iz : 0, c: 'b3' }, { v: fd.In, c: 'b2' }, { v: fd.Ib }] })), maxI);
-  const maxV = Math.max(6, ...fs.map(fd => fd.vdTotal || 0));
-  $('vdBars').innerHTML = bars(fs.map(fd => ({ label: fd.load.name, text: f(fd.vdTotal, 2) + '%', lim: fd.vdLimit,
-    parts: [{ v: fd.vdTotal || 0, c: fd.vdTotal > fd.vdLimit ? 'bad' : '' }] })), maxV);
-  const maxP = Math.max(1, ...Object.values(res.phase).map(p => p.I));
-  $('phBars').innerHTML = bars(Object.entries(res.phase).map(([k, p]) => ({ label: `Pha ${k}`, text: `${f(p.I, 0)} A · ${f(p.S, 1)} kVA`, parts: [{ v: p.I }] })), maxP * 1.15)
-    + `<p class="note">Lệch pha ${f(res.unbalance, 1)}% (nên ≤ 15%). Đổi cột “Nối pha” của tải 1 pha để cân lại.</p>`;
+// ---------- 5. Sóng hài ----------
+function bars(rows, max) {
+  return rows.map(r => `<div class="bar"><span>${esc(r.label)}</span><div class="track"><div class="fill" style="width:${Math.min(100, 100 * r.v / max)}%"></div>${r.lim != null ? `<div class="lim" style="left:${Math.min(100, 100 * r.lim / max)}%"></div>` : ''}<span class="val">${esc(r.text)}</span></div></div>`).join('');
 }
-
-function renderSc() {
-  const sc = res.sc, mo = z => `<td class="n">${f(z.r * 1000, 2)}</td><td class="n">${f(z.x * 1000, 2)}</td>`;
-  $('scTable').innerHTML = `<tr><th>Phần tử</th><th class="n">R (mΩ)</th><th class="n">X (mΩ)</th><th class="n">Ik3 (kA)</th><th class="n">ip đỉnh (kA)</th></tr>
-  <tr><td>Lưới trung thế ${esc(proj.settings.gridMva)} MVA</td>${mo(sc.grid)}<td></td><td></td></tr>
-  <tr><td>MBA ${esc(proj.settings.trKva)} kVA</td>${mo(sc.tr)}<td></td><td></td></tr>
-  <tr><td><b>Đầu cực hạ áp MBA (vị trí CB tổng)</b></td>${mo(sc.sec)}<td class="n"><b>${f(sc.ikSec, 2)}</b></td><td class="n">${f(sc.ipSec, 2)}</td></tr>
-  <tr><td>Cáp tổng ${esc(mainCab())}</td>${mo(sc.cable)}<td></td><td></td></tr>
-  <tr><td><b>Thanh cái tủ MSB</b></td>${mo(sc.bus)}<td class="n"><b>${f(sc.ikBus, 2)}</b></td><td class="n">${f(sc.ipBus, 2)}</td></tr>`;
-  const fs = res.feeders.filter(fd => fd.cable);
-  $('ikBars').innerHTML = bars([{ label: 'Thanh cái MSB', text: f(sc.ikBus, 2) + ' kA', parts: [{ v: sc.ikBus }] }]
-    .concat(fs.map(fd => ({ label: fd.load.name, text: f(fd.ikEnd, 2) + ' kA' + (fd.phases === 1 ? ' (1 pha)' : ''), parts: [{ v: fd.ikEnd, c: 'b2' }] }))), sc.ikBus * 1.05);
-  const mx = Math.max(1, ...fs.map(fd => Math.max(fd.ikMin, fd.breaker.Im))) * 1.08;
-  $('ikMinBars').innerHTML = bars(fs.map(fd => ({ label: fd.load.name, text: `${f(fd.ikMin, 0)} / ${fd.breaker.Im} A`, lim: fd.breaker.Im,
-    parts: [{ v: fd.ikMin, c: fd.ikMin < fd.breaker.Im ? 'bad' : '' }] })), mx);
-}
-
 function renderHarm() {
   const h = res.harmonics;
-  $('hKpis').innerHTML = [
-    ['hi', f(h.thdu, 2) + '%', 'THDu điện áp tại thanh cái'],
-    ['', f(h.thdi, 1) + '%', `THDi dòng điện (pha ${h.worst})`],
-    ['', f(h.Irms, 0) + ' A', `Dòng hiệu dụng pha (cơ bản ${f(h.I1, 0)} A)`],
-    ['', f(h.IN, 0) + ' A', 'Dòng dây trung tính N']
-  ].map(([c, v, l]) => `<div class="kpi ${c}"><b>${esc(v)}</b><span>${esc(l)}</span></div>`).join('');
-  const mi = Math.max(10, ...h.spectrum.map(x => x.pctI)) * 1.1, mu = Math.max(4, ...h.spectrum.map(x => x.pctU)) * 1.1;
-  $('hiBars').innerHTML = bars(h.spectrum.map(x => ({ label: `Bậc ${x.h} (${x.h * 50} Hz)`, text: `${f(x.pctI, 1)}% · ${f(x.I, 1)} A`, parts: [{ v: x.pctI, c: 'b2' }] })), mi);
-  $('huBars').innerHTML = bars(h.spectrum.map(x => ({ label: `Bậc ${x.h}`, text: f(x.pctU, 2) + '%', lim: x.h % 3 === 0 ? (x.h === 3 ? 5 : 1.5) : x.h <= 7 ? (x.h === 5 ? 6 : 5) : 3.5,
-    parts: [{ v: x.pctU, c: '' }] })), Math.max(mu, 7));
+  if (!h) { $('hKpis').innerHTML = '<div class="kpi">Cần có tuyến MBA → tủ tổng để tính.</div>'; return; }
+  $('hKpis').innerHTML = [['hi', f(h.thdu, 2) + '%', 'THDu điện áp'], ['', f(h.thdi, 1) + '%', 'THDi dòng điện'], ['', f(h.Irms, 0) + ' A', `Dòng hiệu dụng (cơ bản ${f(h.I1, 0)} A)`], ['', f(h.IN3, 0) + ' A', 'Dòng hài bậc 3, 9 trong dây N']]
+    .map(([c, v, l]) => `<div class="kpi ${c}"><b>${esc(v)}</b><span>${esc(l)}</span></div>`).join('');
+  const mi = Math.max(10, ...h.spectrum.map(x => x.pctI)) * 1.1;
+  $('hiBars').innerHTML = bars(h.spectrum.map(x => ({ label: `Bậc ${x.h} (${x.h * 50} Hz)`, v: x.pctI, text: `${f(x.pctI, 1)}% · ${f(x.I, 0)} A` })), mi);
+  $('huBars').innerHTML = bars(h.spectrum.map(x => ({ label: `Bậc ${x.h}`, v: x.pctU, text: f(x.pctU, 2) + '%', lim: x.h === 5 ? 6 : x.h % 3 === 0 ? (x.h === 3 ? 5 : 1.5) : x.h <= 7 ? 5 : 3.5 })), Math.max(7, ...h.spectrum.map(x => x.pctU)) * 1.1);
+  $('hNote').textContent = `Phổ dòng lấy giá trị điển hình theo mã tải: -L chiếu sáng LED, -SO ổ cắm, -ML máy lạnh inverter, -M-FRE biến tần, -M / -FF động cơ khởi động trực tiếp. Tải mã DB ở cuối tuyến (chưa biết loại) chiếm ${f(h.unknownPct, 0)}% dòng và được coi là không sinh hài. Điện áp hài Uh = Ih·h·X với X = ${f(h.X, 2)} mΩ (MBA + cáp tổng). Ngưỡng tham khảo THDu ≤ 5% (IEEE 519), ≤ 8% (IEC 61000-2-4 lớp 2).`;
   drawWaves();
 }
-
-// Dạng sóng: giả định các sóng hài cùng pha đỉnh với sóng cơ bản (dạng xung chỉnh lưu)
-function wave(svgId, amps, color, base) {
-  const svg = $(svgId); const W = svg.clientWidth; if (!W) return;
-  const H = svg.clientHeight || 240, N = 400, pad = 28;
+function wave(id, amps, color, label, ref) {
+  const svg = $(id), W = svg.clientWidth; if (!W) return;
+  const H = svg.clientHeight || 220, N = 400, pad = 28;
   const sig = t => amps.reduce((a, [h, A]) => a + A * Math.cos(h * t) * (h % 4 === 3 ? -1 : 1), 0);
-  const pts = [], ref = [];
-  let mx = 1e-9;
-  for (let i = 0; i <= N; i++) { const t = -Math.PI / 2 + 2 * Math.PI * i / N; const v = sig(t), r = amps[0][1] * Math.cos(t); pts.push(v); ref.push(r); mx = Math.max(mx, Math.abs(v), Math.abs(r)); }
-  const X = i => pad + (W - pad - 8) * i / N, Y = v => H / 2 - (H / 2 - 16) * v / mx;
-  const path = a => a.map((v, i) => (i ? 'L' : 'M') + X(i).toFixed(1) + ',' + Y(v).toFixed(1)).join('');
+  const pts = [], rf = []; let mx = 1e-9;
+  for (let i = 0; i <= N; i++) { const t = -Math.PI / 2 + 2 * Math.PI * i / N, v = sig(t), r = amps[0][1] * Math.cos(t); pts.push(v); rf.push(r); mx = Math.max(mx, Math.abs(v), Math.abs(r)); }
+  const Xp = i => pad + (W - pad - 8) * i / N, Yp = v => H / 2 - (H / 2 - 16) * v / mx;
+  const path = a => a.map((v, i) => (i ? 'L' : 'M') + Xp(i).toFixed(1) + ',' + Yp(v).toFixed(1)).join('');
   svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
-  svg.innerHTML = `<line x1="${pad}" x2="${W - 8}" y1="${H / 2}" y2="${H / 2}" style="stroke:var(--sl);opacity:.5"/>
-    <text x="${pad}" y="${H - 6}">0</text><text x="${W - 8}" y="${H - 6}" text-anchor="end">20 ms</text>
-    <text x="4" y="16">${esc(base)}</text>
-    ${base.startsWith('i') ? `<path d="${path(ref)}" fill="none" stroke="var(--sl)" stroke-width="1.5" stroke-dasharray="4 4"/>` : ''}
-    <path d="${path(pts)}" fill="none" stroke="${color}" stroke-width="2.2"/>`;
+  svg.innerHTML = `<line x1="${pad}" x2="${W - 8}" y1="${H / 2}" y2="${H / 2}" style="stroke:var(--sl);opacity:.5"/><text x="${pad}" y="${H - 6}">0</text><text x="${W - 8}" y="${H - 6}" text-anchor="end">20 ms</text><text x="4" y="16">${esc(label)}</text>
+  ${ref ? `<path d="${path(rf)}" fill="none" style="stroke:var(--sl)" stroke-width="1.5" stroke-dasharray="4 4"/>` : ''}<path d="${path(pts)}" fill="none" style="stroke:${color}" stroke-width="2.2"/>`;
 }
 function drawWaves() {
-  if (!res) return;
-  const h = res.harmonics, s2 = Math.SQRT2;
-  wave('waveI', [[1, s2 * h.I1]].concat(h.spectrum.map(x => [x.h, s2 * x.I])), 'var(--acc)', `i(t), đỉnh ≈ ${f(s2 * h.Irms * 1.15, 0)} A`);
-  wave('waveU', [[1, s2 * 230]].concat(h.spectrum.map(x => [x.h, -s2 * 230 * x.pctU / 100])), 'var(--err)', 'u(t) pha, 230 V');
+  const h = res && res.harmonics; if (!h) return;
+  wave('waveI', [[1, h.I1]].concat(h.spectrum.map(x => [x.h, x.I])), 'var(--acc)', 'i(t): nét liền có sóng hài, nét đứt là sin cơ bản', true);
+  wave('waveU', [[1, 230]].concat(h.spectrum.map(x => [x.h, -230 * x.pctU / 100])), 'var(--err)', 'u(t) pha tại thanh cái hạ áp');
 }
-const roW = new ResizeObserver(() => { drawWaves(); });
-roW.observe($('waveI'));
-const roS = new ResizeObserver(() => { if (res) renderSld(); });
-roS.observe($('sld'));
+const roW = new ResizeObserver(() => drawWaves()); roW.observe($('waveI'));
+const roS = new ResizeObserver(() => { if (res && $('p-sld').classList.contains('on')) renderSld(); }); roS.observe($('sld'));
+
+// ---------- 6. Bảng tra ----------
+function renderTables() {
+  const T = proj.tables;
+  const edit = (name, labels) => `<div class="scroll"><table class="tbl">${T[name].map((row, a) => `<tr><th>${esc(labels[a])}</th>${row.map((v, b) => `<td><input type="number" step="any" data-tb="${name}:${a}:${b}" value="${esc(v ?? '')}"></td>`).join('')}</tr>`).join('')}</table></div>`;
+  const view = (head, rows) => `<div class="scroll"><table><tr>${head.map(h => `<th>${esc(h)}</th>`).join('')}</tr>${rows.map(r => `<tr>${r.map(v => `<td>${esc(v ?? '')}</td>`).join('')}</tr>`).join('')}</table></div>`;
+  $('tblView').innerHTML = `<h2>Bảng chọn CB nhánh</h2><p class="note">Ib lớn hơn ngưỡng ở cột trước và nhỏ hơn hoặc bằng ngưỡng ở cột này thì chọn CB cột này. 1-SO luôn 20 A; Ib dưới 13 A chọn 16 A.</p>${edit('cbBranch', ['Ngưỡng Ib (A)', 'CB (A)'])}
+  <h2>Bảng chọn CB tủ (mã DB)</h2><p class="note">Áp dụng cho 1-DB, 3-DB, 3-DB-FF; Ib dưới 15 A chọn 25 A.</p>${edit('cbMain', ['Ngưỡng Ib (A)', 'CB (A)'])}
+  <h2>Bảng chọn cáp chính theo CB</h2><p class="note">Riêng 1-L luôn 1,5 mm²; 1-SO 2,5 mm²; 1-M, 1-ML với CB ≤ 16 A là 2,5 mm².</p>${edit('cableMain', ['CB (A)', 'Tiết diện (mm²)', 'Số sợi/pha'])}
+  <h2>Chuỗi mô tả cáp theo mã tải</h2>${view(['S (mm²)'].concat(T.cableCodes.map(c => c || '3-FF sao-tam giác')), T.cableStr)}
+  <h2>Sụt áp V/A/km (Schneider EIG)</h2>${view(['Cu', 'Al', '1P cos0,8', '1P khởi động', '1P cos1', '3P cos0,8', '3P khởi động', '3P cos1'], T.du)}
+  <h2>R, X máy biến áp (mΩ)</h2>${view(['kVA', 'R dầu', 'X dầu', 'R khô', 'X khô'], T.trKva.map((k, i) => [k, T.trOilR[i], T.trOilX[i], T.trDryR[i], T.trDryX[i]]))}
+  <h2>Iz0 (A) cáp đồng 30 °C, phương pháp E/F</h2>${view(['S', 'XLPE nhiều lõi 2', 'XLPE nhiều lõi 3', 'XLPE 1 lõi 2', 'XLPE 1 lõi 3 tam giác', 'XLPE 1 lõi 3 phẳng', 'PVC nhiều lõi 2', 'PVC nhiều lõi 3', 'PVC 1 lõi 2', 'PVC 1 lõi 3 tam giác', 'PVC 1 lõi 3 phẳng'], T.ccAmp)}
+  <div class="two"><div><h2>k1 theo nhiệt độ</h2>${view(['°C', 'PVC', 'XLPE'], T.ccK1)}</div><div><h2>k2 theo số mạch</h2>${view(['Số mạch'].concat(T.ccK2Hdr), T.ccK2)}</div></div>`;
+}
+$('resetTables').onclick = () => { proj.tables = clone(BASE); update(); toast('Đã khôi phục bảng tra gốc. Bấm Hoàn tác nếu cần.'); };
+
+// ---------- Tổng quan ----------
+function renderTop() {
+  const P = res.P;
+  $('title').textContent = P.PRJ_NAME ? `Bảng tính phụ tải · ${P.PRJ_NAME}` : 'Bảng tính phụ tải';
+  $('sub').textContent = [P.PRJ_CODE, P.PRJ_SYSTEM, P.PRJ_REV].filter(Boolean).join(' · ') + ` · ${res.rows.filter(r => r.kind !== 'panel').length} tuyến, ${res.panels.size} tủ`;
+  const topP = res.panels.get(res.top);
+  $('kpis').innerHTML = [
+    ['hi', f(res.sCal, 0) + ' kVA', `S yêu cầu · Ptt ${f(res.pTop, 0)} kW · cosφ ${P.COS_S}`],
+    [res.trLoad > 100 ? 'bad' : '', f(res.trLoad, 0) + '%', `Tải MBA ${P.TR_KVA} kVA ${String(P.TR_TYPE).toLowerCase()}`],
+    ['', f(res.tr.isc, 1) + ' kA', 'Isc đầu cực MBA'],
+    ['', topP ? f(topP.isc, 1) + ' kA' : '—', `Isc thanh cái ${res.top || ''}`],
+    ['', f(res.maxDu, 2) + '%', 'ΔU lớn nhất (cộng dồn)'],
+    [res.ng ? 'bad' : '', `${res.ng} NG`, `Cable Check · ${res.okCount} tuyến OK`]
+  ].map(([c, v, l]) => `<div class="kpi ${c}"><b>${esc(v)}</b><span>${esc(l)}</span></div>`).join('');
+  const w = res.warnings, open = $('warns').dataset.open === '1', lim = open ? w.length : 5;
+  $('warns').innerHTML = (w.length ? w.slice(0, lim).map(x => `<li class="${x.lvl}">${esc(x.msg)}</li>`).join('') : '<li class="ok">Tất cả tuyến đạt Cable Check.</li>')
+    + (w.length > 5 ? `<li style="background:none;border:0;padding:0"><button class="more" id="moreW">${open ? 'Thu gọn' : `Xem thêm ${w.length - 5} cảnh báo`}</button></li>` : '');
+  const m = $('moreW'); if (m) m.onclick = () => { $('warns').dataset.open = open ? '0' : '1'; renderTop(); };
+}
 
 function update(noSave) {
   if (!noSave) save();
   try { res = C.compute(proj); }
-  catch (e) { $('warns').innerHTML = `<li class="err">Lỗi tính toán: ${esc(e.message)}. Kiểm tra lại số liệu nhập.</li>`; return; }
-  renderKpis(); renderSld(); renderResults(); renderSc(); renderHarm();
+  catch (e) { $('warns').innerHTML = `<li class="err">Lỗi tính toán: ${esc(e.message)}</li>`; return; }
+  renderTop(); renderTable(); renderParams(); renderCC(); renderSld(); renderHarm(); renderTables();
 }
 
-// ----- Xuất / nhập -----
-$('cpCsv').onclick = () => {
-  const rows = [['Mạch', 'Số pha', 'P (kW)', 'Ib (A)', 'CB', 'Icu (kA)', 'Cáp', 'Iz (A)', 'Dài (m)', 'ΔU (%)', 'Ik max cuối (kA)', 'Ik min (A)', 'Ghi chú']];
-  rows.push(['Tổng MSB', 3, f(res.P, 1), f(res.main.Ib, 1), brLabel(res.main.breaker), res.main.breaker.icu, mainCab(), f(res.main.cable.Iz, 0), proj.settings.mainL, f(res.main.vd, 2), f(res.sc.ikBus, 2), '', '']);
-  for (const fd of res.feeders) rows.push([fd.load.name, fd.phases, f(fd.Pin, 1), f(fd.Ib, 1), brLabel(fd.breaker), fd.breaker.icu, cabLabel(fd), f(fd.cable && fd.cable.Iz, 0), fd.load.L, f(fd.vdTotal, 2), f(fd.ikEnd, 2), f(fd.ikMin, 0), fd.issues.join('; ')]);
-  copy(rows.map(r => r.map(c => String(c ?? '')).join('\t')).join('\n'), 'Đã sao chép. Mở Excel và dán (Ctrl+V).');
-};
-$('cpJson').onclick = () => copy(JSON.stringify(proj, null, 2), 'Đã sao chép dữ liệu dự án.');
-$('reset').onclick = () => { proj = clone(window.EDSample); renderLoads(); renderForms(); update(); toast('Đã nạp dữ liệu mẫu. Bấm Hoàn tác nếu cần quay lại.'); };
-$('clear').onclick = () => { proj.loads = []; renderLoads(); update(); toast('Đã xóa phụ tải. Bấm Hoàn tác nếu cần quay lại.'); };
-$('loadJson').onclick = () => {
-  try {
-    const p = JSON.parse($('jsonIn').value);
-    if (!Array.isArray(p.loads)) throw new Error('thiếu danh sách loads');
-    proj = { name: p.name || 'Dự án', settings: Object.assign(clone(window.EDSample.settings), p.settings || {}), loads: p.loads };
-    renderLoads(); renderForms(); update(); showTab('tai'); toast('Đã nhập dữ liệu.');
-  } catch (e) { toast('Dữ liệu không hợp lệ: ' + e.message); }
-};
+// ---------- Tabs ----------
+function showTab(t) {
+  document.querySelectorAll('#tabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.t === t));
+  document.querySelectorAll('section.pane').forEach(p => p.classList.toggle('on', p.id === 'p-' + t));
+  try { localStorage.setItem(KEY + '-tab', t); } catch (e) {}
+  if (t === 'sh') drawWaves();
+  if (t === 'sld') renderSld();
+}
+$('tabs').addEventListener('click', e => { const t = e.target.dataset.t; if (t) showTab(t); });
 
-renderLoads(); renderForms(); update(true);
-let t0 = 'tai'; try { t0 = localStorage.getItem(KEY + '-tab') || 'tai' } catch (e) {}
+// ---------- Nhập / xuất ----------
+let xlsxP = null;
+function loadXlsx() {
+  if (window.XLSX) return Promise.resolve(window.XLSX);
+  return xlsxP || (xlsxP = new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js'; s.onload = () => ok(window.XLSX); s.onerror = () => { xlsxP = null; no(new Error('Không tải được thư viện đọc Excel')); }; document.head.appendChild(s); }));
+}
+async function importFile(file) {
+  $('importNote').innerHTML = `<p class="note">Đang đọc ${esc(file.name)}…</p>`;
+  try {
+    const XLSX = await loadXlsx();
+    const wb = XLSX.read(await file.arrayBuffer(), { type: 'array', cellFormula: true });
+    const p = X.importWorkbook(XLSX, wb, BASE);
+    const params = clone(C.DEFAULT_PARAMS); for (const k in params) if (p.params[k] !== undefined && p.params[k] !== null) params[k] = p.params[k];
+    proj = { params, rows: p.rows, tables: p.tables };
+    update(); showTab('tai');
+    $('importNote').innerHTML = `<ul class="warns">${[`Đã nhập ${p.rows.length} dòng từ ${file.name}`].concat(p.notes).map(n => `<li class="ok">${esc(n)}</li>`).join('')}</ul>`;
+    toast(`Đã nhập ${p.rows.length} dòng. Bấm Hoàn tác nếu cần quay lại.`);
+  } catch (e) { $('importNote').innerHTML = `<ul class="warns"><li class="err">Không nhập được: ${esc(e.message)}</li></ul>`; }
+}
+$('file').addEventListener('change', e => { e.stopPropagation(); const fl = e.target.files[0]; if (fl) importFile(fl); e.target.value = ''; });
+const dz = $('drop');
+dz.addEventListener('dragover', e => { e.preventDefault(); dz.classList.add('over'); });
+dz.addEventListener('dragleave', () => dz.classList.remove('over'));
+dz.addEventListener('drop', e => { e.preventDefault(); dz.classList.remove('over'); const fl = e.dataTransfer.files[0]; if (fl) importFile(fl); });
+
+let downloads = null;
+$('expXlsx').hidden = true;
+(async () => { try { downloads = window.claude && window.claude.use ? await window.claude.use('downloads') : null; } catch (e) { downloads = null; } $('expXlsx').hidden = !downloads; })();
+$('expXlsx').onclick = async () => {
+  try {
+    const XLSX = await loadXlsx();
+    const buf = XLSX.write(X.exportWorkbook(XLSX, res), { type: 'array', bookType: 'xlsx' });
+    const name = `${String(res.P.PRJ_CODE || res.P.PRJ_NAME || 'load-schedule').replace(/[\\/:*?"<>|]+/g, '-')} - Load schedule.xlsx`;
+    await downloads.save({ filename: name, data: new Blob([buf]) });
+    toast('Đã lưu file Excel');
+  } catch (e) { if (e && e.code === 'declined') return; toast('Không lưu được file: ' + (e && (e.message || e.code))); }
+};
+$('cpTsv').onclick = () => {
+  const head = ['No.', 'From', 'To', 'Mô tả', 'P (kW)', 'Mã tải', 'U (V)', 'cosφ', 'SL', 'Ks', 'Ku', 'Ptt (kW)', 'Ib (A)', 'CB (AT)', 'Icu (kA)', 'S (mm²)', 'Loại cáp', 'n', 'Ruột', 'L (m)', 'Isc (kA)', 'ΔU (%)', 'Cable Check'];
+  let no = 0; const out = [head];
+  for (const r of res.rows) { const pn = r.kind === 'panel'; out.push([pn ? ++no : '', r.frm, r.to, r.desc, pn ? '' : f(r.pIn, 2), r.code, r.U, r.cosv, r.qty ?? '', r.ks ?? '', r.ku ?? '', f(r.ptt, 2), f(r.ib, 1), r.cb ?? '', r.icu ?? '', pn ? '' : r.S ?? '', pn ? '' : r.cable, pn ? '' : r.n, pn ? '' : r.cond, r.L ?? '', f(r.isc, 2), f(r.duPct, 2), r.check ? r.check.result : '']); }
+  copy(out.map(r => r.map(c => String(c ?? '').replace(/\t|\n/g, ' ')).join('\t')).join('\n'), 'Đã sao chép. Mở Excel và dán (Ctrl+V).');
+};
+$('cpJson').onclick = () => copy(JSON.stringify(proj), 'Đã sao chép dữ liệu dự án.');
+$('loadJson').onclick = () => {
+  try { const p = JSON.parse($('jsonIn').value); if (!Array.isArray(p.rows)) throw new Error('thiếu danh sách rows'); proj = { params: Object.assign(clone(C.DEFAULT_PARAMS), p.params), rows: p.rows, tables: p.tables || clone(BASE) }; update(); showTab('tai'); toast('Đã nhập dữ liệu.'); }
+  catch (e) { toast('Dữ liệu không hợp lệ: ' + e.message); }
+};
+$('reset').onclick = () => { proj = fresh(); update(); toast('Đã nạp dữ liệu mẫu. Bấm Hoàn tác nếu cần quay lại.'); };
+
+update(true);
+let t0 = 'tai'; try { t0 = localStorage.getItem(KEY + '-tab') || 'tai'; } catch (e) {}
 showTab(t0);
 }
 </script>

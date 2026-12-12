@@ -1,10 +1,16 @@
-# Ứng dụng web tính toán tủ điện (bản thử)
+# Ứng dụng web bảng tính phụ tải (load schedule)
 
-Chạy trong trình duyệt, không cần cài đặt: mở `index.html`.
+Chạy trong trình duyệt, mở `index.html`. Cách tính làm theo đúng file Excel load schedule của công ty:
 
-- `calc.js`: lõi tính toán (dòng điện, chọn CB, chọn cáp, sụt áp, ngắn mạch IEC 60909, sóng hài). Không phụ thuộc giao diện, sẽ được chuyển sang Python trong `src/electrical_design/`.
-- `sample.js`: dữ liệu mẫu (tòa nhà văn phòng nhỏ, MBA 250 kVA).
-- `index.html`: giao diện tiếng Việt, sơ đồ một sợi, bảng và biểu đồ.
-- `calc.test.js`: kiểm thử nhanh, chạy bằng `node web/calc.test.js`.
+- **Danh sách tải** (sheet Trans - Calculation): tủ và tuyến theo From/To nhiều cấp, Ks nhập tay từng tủ, Ku từng tải.
+  CB, tiết diện, số sợi tra theo bảng công ty; có thể chọn tay. Isc và ΔU cộng dồn từ MBA.
+- **Cable Check**: Iz, sụt áp, ổn định nhiệt I²t, dây PE. Thêm cột Ik min / Im (bổ sung, không tính vào kết luận).
+- **Thông số dự án**, **Bảng tra** (Parameter Table 1, 2, 4), **Sơ đồ nguyên lý** từng tủ, **Sóng hài** (tham khảo).
+- **Nhập file Excel** cũ (.xlsx) và **xuất Excel** cùng bố cục cột.
 
-Giá trị tra bảng là giá trị điển hình theo IEC; cần đối chiếu catalogue nhà sản xuất trước khi dùng cho hồ sơ thiết kế.
+File:
+- `calc.js`: lõi tính toán, không phụ thuộc giao diện (sẽ chuyển sang Python).
+- `tables.js`: bảng tra của công ty. `excel.js`: đọc / ghi Excel (dùng SheetJS).
+- `sample.js`: dữ liệu mẫu. `calc.test.js`: kiểm thử, chạy `node web/calc.test.js`.
+
+Đã đối chiếu với file Excel gốc (tính lại bằng LibreOffice): các cột Ptt, Ib, CB, tiết diện, loại cáp, số sợi, Isc, ΔU và kết quả Cable Check trùng khớp.

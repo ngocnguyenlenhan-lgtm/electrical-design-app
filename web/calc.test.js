@@ -1,17 +1,22 @@
+// Kiểm thử nhanh: node web/calc.test.js
 const assert = require('assert');
-const C = require('./calc.js'), S = require('./sample.js');
-// 3 pha 10 kW cosφ 0,8: Ib = 10000/(√3·400·0,8) ≈ 18,04 A
-assert(Math.abs(C.designCurrent(10, 3, 0.8) - 18.04) < 0.01);
-// 1 pha 2,3 kW cosφ 1: Ib = 10 A
-assert(Math.abs(C.designCurrent(2.3, 1, 1) - 10) < 1e-9);
-assert.strictEqual(C.peSize(50), 25);
-assert.strictEqual(C.demandFactor(10), 0.6);
-const r = C.compute(S);
-// MBA 250 kVA, uk 4%: Ik ≈ In/uk ≈ 9 kA
-assert(r.sc.ikSec > 8.5 && r.sc.ikSec < 9.8, 'Ik MBA ' + r.sc.ikSec);
-for (const f of r.feeders) {
-  assert(f.In >= f.Ib, f.load.name + ' In >= Ib');
-  assert(f.cable.Iz >= f.In, f.load.name + ' Iz >= In');
-  assert(f.vdTotal <= f.vdLimit + 1e-9, f.load.name + ' sụt áp');
-}
-console.log('OK', r.feeders.length, 'mạch');
+const C = require('./calc.js'), T = require('./tables.js'), S = require('./sample.js');
+// Chọn CB theo bảng công ty
+assert.strictEqual(C.selectCb(T, '1-SO', 5), 20);
+assert.strictEqual(C.selectCb(T, '3-DB', 10), 25);
+assert.strictEqual(C.selectCb(T, '3-M-FRE', 10), 16);
+assert.strictEqual(C.selectCb(T, '3-DB', 339.6), 400);   // giống dòng MCC CHILLER trong file mẫu
+assert.strictEqual(C.selectCb(T, '3-DB', 3081), 3200);
+assert.strictEqual(C.selectSize(T, '3-DB', 3200), 300);
+assert.strictEqual(C.selectN(T, 3200), 8);
+assert.strictEqual(C.selectSize(T, '1-L', 25), 1.5);
+assert.strictEqual(C.cableString(T, '3-FF', 35, 45), '4C-35 Cu/XLPE/Fr-PVC + 3C-35 Cu/XLPE/Fr-PVC');
+// MBA 2000 kVA dầu, Uk 6%: Isc đầu cực = 1,05·400/√3/4,8 mΩ = 50,52 kA
+const tr = C.transformer(Object.assign({}, C.DEFAULT_PARAMS, { TR_KVA: 2000, TR_UK: 6 }), T);
+assert(Math.abs(tr.isc - 50.518) < 0.01 && tr.R === 1.1);
+// Dự án mẫu chạy được, Isc giảm dần theo cấp tủ
+const r = C.compute({ params: S.params, rows: S.rows, tables: T });
+const isc = n => r.panels.get(n).isc;
+assert(isc('MSB') > isc('DB-T1') && isc('MSB') < r.tr.isc);
+assert(r.rows.every(x => x.kind === 'panel' || x.cb));
+console.log('OK', r.rows.length, 'dòng,', r.okCount, 'tuyến OK,', r.ng, 'NG');
