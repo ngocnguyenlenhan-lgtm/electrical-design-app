@@ -33,6 +33,10 @@ electrical-design-app/
 └── tests/              # Kiểm thử
 ```
 
+## Ứng dụng web (bản thử)
+
+Thư mục `web/` chứa ứng dụng web tính toán chạy trong trình duyệt (xem `web/README.md`).
+
 ## Cách chạy thử
 
 Cần cài Python 3.10 trở lên.
@@ -46,10 +50,10 @@ python -m electrical_design
 
 - [x] Tạo khung dự án
 - [ ] Nhập dữ liệu tải từ file Excel
-- [ ] Tính dòng điện
-- [ ] Chọn thiết bị đóng cắt và cáp
-- [ ] Tính sụt áp
-- [ ] Tính ngắn mạch
-- [ ] Phân tích sóng hài
+- [x] Tính dòng điện (bản web)
+- [x] Chọn thiết bị đóng cắt và cáp (bản web)
+- [x] Tính sụt áp (bản web)
+- [x] Tính ngắn mạch (bản web)
+- [x] Phân tích sóng hài (bản web)
 - [ ] Xuất sơ đồ nguyên lý tủ điện ra AutoCAD
 - [ ] Xuất mặt bằng bố trí ra AutoCAD
