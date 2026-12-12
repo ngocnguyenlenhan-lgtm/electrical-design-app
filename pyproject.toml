@@ -1,0 +1,17 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "electrical-design"
+version = "0.1.0"
+description = "Phần mềm thiết kế điện: tính tải, chọn thiết bị, mô phỏng, xuất bản vẽ AutoCAD"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = []
+
+[project.optional-dependencies]
+dev = ["pytest"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
